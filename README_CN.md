@@ -190,6 +190,16 @@ go run main.go
 
 ---
 
+## 参与贡献
+
+欢迎提交 Issue 和 Pull Request。
+
+- 通过 [Issues](https://github.com/8treenet/goraven/issues) 反馈问题或提出需求。
+- PR 请保持改动聚焦，并清楚描述变更内容。
+- 提交前请运行 `gofmt` 和 `go test ./...`。
+
+---
+
 ## 社区
 
 - 💬 [Discord](https://discord.gg/derR7CBYDW) — 问题反馈、功能讨论、经验分享

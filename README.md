@@ -163,6 +163,16 @@ For non-development needs, use the Docker image instead — it bundles the full 
 
 ---
 
+## Contributing
+
+Issues and pull requests are welcome.
+
+- Use [Issues](https://github.com/8treenet/goraven/issues) for bug reports and feature requests.
+- Keep pull requests focused, and describe the change clearly.
+- Run `gofmt` and `go test ./...` before submitting.
+
+---
+
 ## Community
 
 - 💬 [Discord](https://discord.gg/derR7CBYDW) — feedback, discussions, tips
