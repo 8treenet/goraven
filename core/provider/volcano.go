@@ -93,7 +93,6 @@ func (provider *VolcanoProvider) Models() ([]ModelInfo, error) {
 type VolcanoModel struct {
 	openai.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -108,8 +107,4 @@ func (m *VolcanoModel) Provider() string {
 
 func (m *VolcanoModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *VolcanoModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }

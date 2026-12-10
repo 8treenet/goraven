@@ -10,46 +10,46 @@
 -- 14个模型，涵盖主流 Provider
 -- ============================================================
 
-INSERT OR IGNORE INTO ai_model (aiModelId, providerDisplayName, providerId, displayName, modelName, icon, apiKey, baseUrl, extraFields, proxyUrl, contextLen, isDefault, isFlash, isVisual, status, remark, created, updated) VALUES
+INSERT OR IGNORE INTO ai_model (aiModelId, providerDisplayName, providerId, displayName, modelName, icon, apiKey, baseUrl, extraFields, proxyUrl, contextLen, isDefault, isFlash, status, remark, created, updated) VALUES
 
 -- 1. DeepSeek V3 (默认模型)
-(1, 'DeepSeek', 'deepseek', 'deepseek-v4-pro','deepseek-v4-pro', '/logos/deepseek.svg', 'sk-deepseek-mock-key-0000000000000000000000000000001', 'https://api.deepseek.com/v1', '', '', 195, 1, 0, 0, 1, 'DeepSeek V3 主力模型，性价比高', datetime('now'), datetime('now')),
+(1, 'DeepSeek', 'deepseek', 'deepseek-v4-pro','deepseek-v4-pro', '/logos/deepseek.svg', 'sk-deepseek-mock-key-0000000000000000000000000000001', 'https://api.deepseek.com/v1', '', '', 195, 1, 0, 1, 'DeepSeek V3 主力模型，性价比高', datetime('now'), datetime('now')),
 
 -- 2. DeepSeek R1 (Flash 模型)
-(2, 'DeepSeek', 'deepseek', 'deepseek-v4-flash','deepseek-v4-flash', '/logos/deepseek.svg', 'sk-deepseek-mock-key-0000000000000000000000000000001', 'https://api.deepseek.com/v1', '{"thinking":{"type":"enabled"}}', '', 195, 0, 1, 0, 1, 'DeepSeek R1 推理模型，用于对话压缩和子 agent', datetime('now'), datetime('now')),
+(2, 'DeepSeek', 'deepseek', 'deepseek-v4-flash','deepseek-v4-flash', '/logos/deepseek.svg', 'sk-deepseek-mock-key-0000000000000000000000000000001', 'https://api.deepseek.com/v1', '{"thinking":{"type":"enabled"}}', '', 195, 0, 1, 1, 'DeepSeek R1 推理模型，用于对话压缩和子 agent', datetime('now'), datetime('now')),
 
 -- 3. OpenAI GPT 5.5
-(3, 'OpenAI', 'openai', 'GPT 5.5', 'GPT 5.5', '/logos/openai.svg', 'sk-openai-mock-key-000000000000000000000000000000002', 'https://api.openai.com/v1', '', '', 195, 0, 0, 0, 1, 'OpenAI 多模态旗舰', datetime('now'), datetime('now')),
+(3, 'OpenAI', 'openai', 'GPT 5.5', 'GPT 5.5', '/logos/openai.svg', 'sk-openai-mock-key-000000000000000000000000000000002', 'https://api.openai.com/v1', '', '', 195, 0, 0, 1, 'OpenAI 多模态旗舰', datetime('now'), datetime('now')),
 
--- 4. OpenAI GPT 5.1 (视觉模型)
-(4, 'OpenAI', 'openai', 'GPT 5.1', 'GPT 5.1', '/logos/openai.svg', 'sk-openai-mock-key-000000000000000000000000000000002', 'https://api.openai.com/v1', '', '', 195, 0, 0, 1, 1, '轻量多模态模型，用于图片理解', datetime('now'), datetime('now')),
+-- 4. OpenAI GPT 5.1 (轻量模型)
+(4, 'OpenAI', 'openai', 'GPT 5.1', 'GPT 5.1', '/logos/openai.svg', 'sk-openai-mock-key-000000000000000000000000000000002', 'https://api.openai.com/v1', '', '', 195, 0, 0, 1, '轻量模型', datetime('now'), datetime('now')),
 
 -- 5. Claude Sonnet 4
-(5, 'Anthropic','claude', 'claude-sonnet-4.7', 'claude-sonnet-4.7', '/logos/claude.svg', 'sk-ant-mock-key-000000000000000000000000000000000003', 'https://api.anthropic.com/v1', '', '', 200, 0, 0, 0, 1, 'Claude Sonnet 4，代码能力强', datetime('now'), datetime('now')),
+(5, 'Anthropic','claude', 'claude-sonnet-4.7', 'claude-sonnet-4.7', '/logos/claude.svg', 'sk-ant-mock-key-000000000000000000000000000000000003', 'https://api.anthropic.com/v1', '', '', 200, 0, 0, 1, 'Claude Sonnet 4，代码能力强', datetime('now'), datetime('now')),
 
 -- 6. Claude Opus 4
-(6, 'Anthropic','claude', 'claude-opus-4.7', 'claude-opus-4.7', '/logos/claude.svg', 'sk-ant-mock-key-000000000000000000000000000000000003', 'https://api.anthropic.com/v1', '{"thinking":{"type":"enabled"}}', '', 200, 0, 0, 0, 1, 'Claude Opus 4，最强推理', datetime('now'), datetime('now')),
+(6, 'Anthropic','claude', 'claude-opus-4.7', 'claude-opus-4.7', '/logos/claude.svg', 'sk-ant-mock-key-000000000000000000000000000000000003', 'https://api.anthropic.com/v1', '{"thinking":{"type":"enabled"}}', '', 200, 0, 0, 1, 'Claude Opus 4，最强推理', datetime('now'), datetime('now')),
 
 -- 7. 智谱 GLM
-(7, 'Zhipu','glm', 'glm-5.1', 'glm-5.1', '/logos/zhipu.svg', 'zhipu-mock-key-00000000000000000000000000000000000004', 'https://open.bigmodel.cn/api/paas/v4', '', '', 128, 0, 0, 0, 1, 'GLM 国产旗舰', datetime('now'), datetime('now')),
+(7, 'Zhipu','glm', 'glm-5.1', 'glm-5.1', '/logos/zhipu.svg', 'zhipu-mock-key-00000000000000000000000000000000000004', 'https://open.bigmodel.cn/api/paas/v4', '', '', 128, 0, 0, 1, 'GLM 国产旗舰', datetime('now'), datetime('now')),
 
 -- 8. 通义千问 Qwen-Max
-(8, 'Alibaba', 'bailian', 'qwen-3.7max', 'qwen-3.7max', '/logos/bailian.svg', 'bailian-mock-key-00000000000000000000000000000000005', 'https://dashscope.aliyuncs.com/compatible-mode/v1', '', '', 128, 0, 0, 0, 1, '通义千问 Max', datetime('now'), datetime('now')),
+(8, 'Alibaba', 'bailian', 'qwen-3.7max', 'qwen-3.7max', '/logos/bailian.svg', 'bailian-mock-key-00000000000000000000000000000000005', 'https://dashscope.aliyuncs.com/compatible-mode/v1', '', '', 128, 0, 0, 1, '通义千问 Max', datetime('now'), datetime('now')),
 
 -- 9. MiniMax
-(9, 'MiniMax', 'minimax', 'MiniMax-M2.7', 'MiniMax-M2.7', '/logos/minimax.svg', 'minimax-mock-key-00000000000000000000000000000000006', 'https://api.minimax.chat/v1', '', '', 128, 0, 0, 0, 1, 'MiniMax abab6.5s', datetime('now'), datetime('now')),
+(9, 'MiniMax', 'minimax', 'MiniMax-M2.7', 'MiniMax-M2.7', '/logos/minimax.svg', 'minimax-mock-key-00000000000000000000000000000000006', 'https://api.minimax.chat/v1', '', '', 128, 0, 0, 1, 'MiniMax abab6.5s', datetime('now'), datetime('now')),
 
 -- 10. Ollama 本地 (Qwen2.5)
-(10, 'Ollama Local', 'ollama','qwen2.5:14b', 'qwen2.5:14b', '/logos/ollama.svg', '', 'http://localhost:11434/v1', '', '', 32, 0, 0, 0, 1, '本地 Ollama Qwen2.5 14B，无需 API Key', datetime('now'), datetime('now')),
+(10, 'Ollama Local', 'ollama','qwen2.5:14b', 'qwen2.5:14b', '/logos/ollama.svg', '', 'http://localhost:11434/v1', '', '', 32, 0, 0, 1, '本地 Ollama Qwen2.5 14B，无需 API Key', datetime('now'), datetime('now')),
 
 -- 11. Ollama 本地 (CodeGemma)
-(11, 'Ollama Local', 'ollama','codegemma:7b', 'codegemma:7b', '/logos/ollama.svg', '', 'http://localhost:11434/v1', '', '', 32, 0, 0, 0, 1, '本地代码补全模型', datetime('now'), datetime('now')),
+(11, 'Ollama Local', 'ollama','codegemma:7b', 'codegemma:7b', '/logos/ollama.svg', '', 'http://localhost:11434/v1', '', '', 32, 0, 0, 1, '本地代码补全模型', datetime('now'), datetime('now')),
 
 -- 12. OpenRouter (聚合)
-(12, 'OpenRouter', 'open_router', 'anthropic/claude-opus-4.8', 'anthropic/claude-opus-4.8', '/logos/claude.svg', 'or-mock-key-0000000000000000000000000000000000000007', 'https://openrouter.ai/api/v1', '', 'http://127.0.0.1:7890', 195, 0, 0, 0, 1, '通过 OpenRouter 访问 GPT-4o，走代理', datetime('now'), datetime('now')),
+(12, 'OpenRouter', 'open_router', 'anthropic/claude-opus-4.8', 'anthropic/claude-opus-4.8', '/logos/claude.svg', 'or-mock-key-0000000000000000000000000000000000000007', 'https://openrouter.ai/api/v1', '', 'http://127.0.0.1:7890', 195, 0, 0, 1, '通过 OpenRouter 访问 GPT-4o，走代理', datetime('now'), datetime('now')),
 
 -- 13. Gemini 2.5 Pro
-(13, 'Google', 'gemini', 'Gemini 3.5 Flash', 'Gemini 3.5 Flash', '/logos/gemini.svg', 'gemini-mock-key-0000000000000000000000000000000000008', 'https://generativelanguage.googleapis.com/v1beta', '', '', 1000, 0, 0, 0, 1, 'Gemini 超长上下文(1M)', datetime('now'), datetime('now'));
+(13, 'Google', 'gemini', 'Gemini 3.5 Flash', 'Gemini 3.5 Flash', '/logos/gemini.svg', 'gemini-mock-key-0000000000000000000000000000000000008', 'https://generativelanguage.googleapis.com/v1beta', '', '', 1000, 0, 0, 1, 'Gemini 超长上下文(1M)', datetime('now'), datetime('now'));
 
 -- ============================================================
 -- mcp_endpoint 表

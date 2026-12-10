@@ -115,7 +115,6 @@ func (provider *MiniMaxProvider) Models() ([]ModelInfo, error) {
 type MiniMaxModel struct {
 	claude.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -130,8 +129,4 @@ func (m *MiniMaxModel) Provider() string {
 
 func (m *MiniMaxModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *MiniMaxModel) Format() iface.APIFormat {
-	return iface.APIFormatClaude
 }

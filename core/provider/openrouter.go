@@ -80,7 +80,6 @@ func (provider *OpenrouterProvider) SetProxy(addr string) error {
 type OpenrouterModel struct {
 	openrouter.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -95,8 +94,4 @@ func (m *OpenrouterModel) Provider() string {
 
 func (m *OpenrouterModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *OpenrouterModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }

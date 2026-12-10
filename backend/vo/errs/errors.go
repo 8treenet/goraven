@@ -84,10 +84,6 @@ var (
 		enMessage: "cannot delete the flash model. Please set another model as the flash model first",
 		zhMessage: "Flash 模型不可删除，请先将其他模型设置为 Flash 模型",
 	}
-	ErrCannotDeleteVisualModel = &Error{
-		enMessage: "cannot delete the multimodal recognition model. Please set another model as the visual model first",
-		zhMessage: "多模态识别模型不可删除，请先将其他模型设置为多模态识别模型",
-	}
 	ErrCannotDisableDefaultModel = &Error{
 		enMessage: "cannot disable the default model",
 		zhMessage: "默认模型不可停用",

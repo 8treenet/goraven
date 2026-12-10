@@ -26,7 +26,6 @@ type AdminModelItem struct {
 	ExtraFields           string    `json:"extraFields"`           // 额外配置JSON
 	IsDefault             uint8     `json:"isDefault"`             // 是否默认模型: 0否 1是
 	IsFlash               int       `json:"isFlash"`               // 是否 Flash 模型: 0否 1是
-	IsVisual              int       `json:"isVisual"`              // 是否多模态识别模型: 0否 1是
 	Status                uint8     `json:"status"`                // 状态: 0禁用 1启用
 	Access                uint8     `json:"access"`                // 访问权限：0全员开放 1仅成员可见
 	Remark                string    `json:"remark"`                // 备注
@@ -49,7 +48,6 @@ type AdminCreateModelReq struct {
 	ContextLen            int    `json:"contextLen"`                              // 上下文长度KB，默认200
 	IsDefault             uint8  `json:"isDefault"`                               // 是否默认模型: 0否 1是，设置1时自动取消其他默认
 	IsFlash               int    `json:"isFlash"`                                 // 是否 Flash 模型: 0否 1是，设置1时自动取消其他 Flash
-	IsVisual              int    `json:"isVisual"`                                // 是否多模态识别模型: 0否 1是（可多个组成多模态模型池）
 	Remark                string `json:"remark"`                                  // 备注
 }
 
@@ -67,7 +65,6 @@ type AdminUpdateModelReq struct {
 	ContextLen            int     `json:"contextLen"`            // 上下文长度KB
 	IsDefault             *uint8  `json:"isDefault"`             // 是否默认模型，nil不修改
 	IsFlash               *int    `json:"isFlash"`               // 是否 Flash 模型，nil不修改
-	IsVisual              *int    `json:"isVisual"`              // 是否多模态识别模型，nil不修改
 	Status                *uint8  `json:"status"`                // 状态: 0禁用 1启用，nil不修改
 	Remark                string  `json:"remark"`                // 备注
 }
@@ -88,7 +85,6 @@ type AdminModelDetailRsp struct {
 	ContextLen            int       `json:"contextLen"`            // 上下文长度KB
 	IsDefault             uint8     `json:"isDefault"`             // 是否默认模型: 0否 1是
 	IsFlash               int       `json:"isFlash"`               // 是否 Flash 模型: 0否 1是
-	IsVisual              int       `json:"isVisual"`              // 是否多模态识别模型: 0否 1是
 	Status                uint8     `json:"status"`                // 状态: 0禁用 1启用
 	Access                uint8     `json:"access"`                // 访问权限：0全员开放 1仅成员可见
 	Remark                string    `json:"remark"`                // 备注
@@ -124,7 +120,6 @@ type UserModelItem struct {
 	ContextLen          int    `json:"contextLen"`          // 上下文长度，单位KB
 	IsDefault           uint8  `json:"isDefault"`           // 是否默认模型: 0否 1是
 	IsFlash             int    `json:"isFlash"`             // 是否 Flash 模型: 0否 1是
-	IsVisual            int    `json:"isVisual"`            // 是否多模态模型: 0否 1是
 }
 
 // AIModelMembersRsp 模型成员列表响应

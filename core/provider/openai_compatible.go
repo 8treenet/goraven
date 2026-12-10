@@ -97,7 +97,6 @@ func (provider *OpenAICompatibleProvider) Models() ([]ModelInfo, error) {
 type OpenAICompatibleModel struct {
 	openai.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName    string
 	providerName string
 	contextLen   int
@@ -113,8 +112,4 @@ func (m *OpenAICompatibleModel) Provider() string {
 
 func (m *OpenAICompatibleModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *OpenAICompatibleModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }

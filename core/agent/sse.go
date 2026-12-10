@@ -319,13 +319,6 @@ var toolRegistry = map[string]ToolDisplay{
 		ActionEn: "Loading skills",
 		Icon:     "⚡",
 	},
-	"goraven_visual_understand": {
-		NameZh:   "多模态识别",
-		NameEn:   "Visual Understand",
-		ActionZh: "正在分析文件内容",
-		ActionEn: "Analyzing file content",
-		Icon:     "👁️",
-	},
 	"goraven_doc_parse": {
 		NameZh:   "文档解析",
 		NameEn:   "Doc Parse",

@@ -190,9 +190,9 @@ func (service *ChatService) StartChat(
 
 	// 处理附件（查库、上传原文件到沙盒临时目录）
 	// 必须在 SaveSession 之前，避免处理失败产生孤儿会话
-	// 直接模式：模型支持多模态 且 general.domain 已配置为公网域名 且附件为媒体类型
+	// 直接模式：general.domain 已配置为公网域名 且附件为媒体类型（媒体以 URL 直发给对话模型）
 	directEnabled := false
-	if d := strings.TrimSuffix(strings.TrimSpace(sysCfg.GeneralDomain), "/"); d != "" && !util.IsLocalOrIPURL(d) && chatModel.VisualSupport() {
+	if d := strings.TrimSuffix(strings.TrimSpace(sysCfg.GeneralDomain), "/"); d != "" && !util.IsLocalOrIPURL(d) {
 		directEnabled = true
 	}
 	attachmentTags, mediaItems, err := service.processAttachments(userId, req.Attachments, directEnabled, hfsService)
@@ -241,15 +241,6 @@ func (service *ChatService) StartChat(
 			flashModel = chatModel
 		}
 		mainAgent.SetFlashModel(flashModel)
-
-		if !chatModel.VisualSupport() {
-			// 如果当前模型不支持多模态，才使用SetVisualModel，core 内会设置多模态识别的工具。 如果当前模型支持多模态，直接使用消息
-			if visualModel, verr := service.ModelRepo.GetVisualChatModel(); verr == nil && visualModel != nil {
-				mainAgent.SetVisualModel(visualModel)
-			}
-		} else {
-			mainAgent.SetVisualModel(chatModel)
-		}
 
 		// 9. 创建 Runner 并启动
 		runner, err := mainAgent.NewRunner(ctx)
@@ -690,11 +681,11 @@ func (service *ChatService) processOneAttachment(userId string, uploadId string,
 	}
 
 	// 直接模式：媒体类型 + 模型/域名条件成立时签发外链，该附件不进标签
-	mediaType := tools.ClassifyMediaType(filepath.Ext(upload.FileName))
+	mediaType := agent.ClassifyMediaType(filepath.Ext(upload.FileName))
 	if directEnabled && mediaType != "" {
 		// 图片先压缩缩略：在同目录生成缩略文件，URL 指向缩略文件，减少多模态像素 token
 		relPath := dstRelPath
-		if mediaType == tools.MediaTypeImage {
+		if mediaType == agent.MediaTypeImage {
 			thumbRel := strings.TrimSuffix(dstRelPath, filepath.Ext(dstRelPath)) + "_thumb" + filepath.Ext(dstRelPath)
 			if _, cerr := util.CompressImage(dstAbsPath, filepath.Join(sb.GetWorkspace(), thumbRel), util.ImageMaxEdge); cerr == nil {
 				if _, serr := os.Stat(filepath.Join(sb.GetWorkspace(), thumbRel)); serr == nil {
@@ -1074,15 +1065,6 @@ func (service *ChatService) AutomationTask(task *po.AutomationTask, startedAt ti
 			flashModel = chatModel
 		}
 		mainAgent.SetFlashModel(flashModel)
-
-		if !chatModel.VisualSupport() {
-			// 如果当前模型不支持多模态，才使用SetVisualModel。 如果当前模型支持多模态，直接使用当前
-			if visualModel, verr := service.ModelRepo.GetVisualChatModel(); verr == nil && visualModel != nil {
-				mainAgent.SetVisualModel(visualModel)
-			}
-		} else {
-			mainAgent.SetVisualModel(chatModel)
-		}
 
 		ctx := context.Background()
 		runner, runErr := mainAgent.NewRunner(ctx)

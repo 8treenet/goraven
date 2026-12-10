@@ -7,7 +7,6 @@ import {
   Users,
   Star,
   Zap,
-  Image,
   Trash2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -32,10 +31,8 @@ function RowActionsMenu({
   onMembers,
   onSetDefault,
   onSetFlash,
-  onSetVisual,
   isDefault,
   isFlash,
-  isVisual,
 }: {
   onEdit: () => void
   onDelete: () => void
@@ -43,10 +40,8 @@ function RowActionsMenu({
   onMembers: () => void
   onSetDefault: () => void
   onSetFlash: () => void
-  onSetVisual: () => void
   isDefault: boolean
   isFlash: boolean
-  isVisual: boolean
 }) {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -117,14 +112,6 @@ function RowActionsMenu({
               {t('adminModels.setAsFlash')}
             </button>
           )}
-          <button
-            onClick={() => { onSetVisual(); setOpen(false) }}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-text-1 transition-colors hover:bg-bg-hover"
-          >
-            <Image className={cn('size-3.5', isVisual ? 'text-accent' : 'text-text-3')} />
-
-            {isVisual ? t('adminModels.unsetMultimodal') : t('adminModels.setAsMultimodal')}
-          </button>
           <div className="border-t border-border" />
           <button
             onClick={() => { onDelete(); setOpen(false) }}
@@ -174,7 +161,6 @@ export function ModelRow({
   onMembers,
   onSetDefault,
   onSetFlash,
-  onSetVisual,
 }: {
   model: AdminModelItem
   onEdit: () => void
@@ -183,7 +169,6 @@ export function ModelRow({
   onMembers: () => void
   onSetDefault: () => void
   onSetFlash: () => void
-  onSetVisual: () => void
 }) {
   const t = useT()
   return (
@@ -210,13 +195,7 @@ export function ModelRow({
               {t('adminModels.flash')}
             </Tag>
           )}
-          {model.isVisual === 1 && (
-            <Tag tone={4}>
-              <Image className="size-2.5" />
-              {t('adminModels.multimodal')}
-            </Tag>
-          )}
-          {model.isDefault === 0 && model.isFlash === 0 && model.isVisual === 0 && (
+          {model.isDefault === 0 && model.isFlash === 0 && (
             <span className="text-xs text-text-muted">—</span>
           )}
         </div>
@@ -238,10 +217,8 @@ export function ModelRow({
             onMembers={onMembers}
             onSetDefault={onSetDefault}
             onSetFlash={onSetFlash}
-            onSetVisual={onSetVisual}
             isDefault={model.isDefault === 1}
             isFlash={model.isFlash === 1}
-            isVisual={model.isVisual === 1}
           />
         </div>
       </TableCell>

@@ -21,7 +21,6 @@ export interface Model {  id: number
   icon: string
   isDefault: boolean
   isFlash: boolean
-  isVisual: boolean
 }
 
 export interface McpEndpoint {
@@ -529,7 +528,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
         icon: m.icon,
         isDefault: Boolean(m.isDefault),
         isFlash: Boolean(m.isFlash),
-        isVisual: Boolean(m.isVisual),
       }))
       // 存在默认模型时优先提供“Auto”选项（formModelId=0，对话时后端从默认池随机选取）
       const defaultModels = models.filter((m) => m.isDefault)

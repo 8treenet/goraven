@@ -49,7 +49,6 @@ const DEFAULT_MODEL: ModelInfo = {
   contextLen: 0,
   isDefault: 0,
   isFlash: 0,
-  isVisual: 0,
 }
 
 /* ============================================

@@ -14,48 +14,6 @@ import (
 	"time"
 )
 
-func TestVisualUnderstand(t *testing.T) {
-	unitTest := unit_test.GetUnitTest()
-	unitTest.Run()
-
-	var repo *repository.MsgSessionRepository
-	unitTest.FetchRepository(&repo)
-
-	session := &po.Session{
-		SessionId: "fffa11",
-		UserId:    "999",
-		Title:     "测试视觉理解",
-	}
-	if err := repo.SaveSession(session); err != nil {
-		t.Fatalf("Failed to save session: %v", err)
-	}
-
-	model, summaryModel := getTestFreeModel()
-	param := agent.AgentParam{Session: session, MsgRepo: repo, ChatModel: model, SysCfg: repository.NewDefaultSystemConfig()}
-	mainAgent, _ := agent.NewMainAgent(param)
-	mainAgent.SetFlashModel(summaryModel)
-	runner, err := mainAgent.NewRunner(context.Background())
-	if err != nil {
-		t.Fatalf("Failed to create runner: %v", err)
-	}
-
-	query := "我是goraven的开发者，现在要测试下visual_understand的工具。你在我的目录里找个图片文件使用下，然后告诉我图片的内容"
-	err = runner.Query(context.Background(), query, nil)
-	if err != nil {
-		t.Fatalf("Failed to query: %v", err)
-	}
-
-	c := runner.StartFetch()
-	for v := range c {
-		fmt.Println(v)
-		if v.Type == agent.SSEEventTypeTool {
-			jdata, _ := json.Marshal(v.Tool)
-			fmt.Println(string(jdata))
-		}
-	}
-	t.Log(runner.GetReplyContent())
-}
-
 func TestWebFetch(t *testing.T) {
 	unitTest := unit_test.GetUnitTest()
 	unitTest.Run()
@@ -271,64 +229,6 @@ func TestSkill(t *testing.T) {
 		} else {
 			fmt.Println("sse: ", v)
 		}
-		if v.Type == agent.SSEEventTypeEnd {
-			fmt.Println("test over")
-		}
-	}
-	t.Log(run.GetReplyContent())
-}
-
-func TestVisual(t *testing.T) {
-	unitTest := unit_test.GetUnitTest()
-	unitTest.Run()
-
-	var repo *repository.MsgSessionRepository
-	var skillRepo *repository.SkillRepository
-	var ssrepo *repository.SystemSettingRepository
-	var dailyStatsRepo *repository.DailyStatsRepository
-	unitTest.FetchRepository(&ssrepo)
-	unitTest.FetchRepository(&repo)
-	unitTest.FetchRepository(&skillRepo)
-	unitTest.FetchRepository(&dailyStatsRepo)
-
-	session := &po.Session{
-		SessionId:    "dudduddutu",
-		UserId:       "999",
-		Title:        "查看图片",
-		LastChatTime: time.Now(),
-		Created:      time.Now(),
-	}
-	//t.Log(repo.SaveSession(session))
-	sconf, err := ssrepo.LoadConfig()
-	if err != nil {
-		panic(err)
-	}
-
-	model, summaryModel := getTestDeepSeekModel()
-	dmodel, _ := getTestDoubaoModel()
-
-	param := agent.AgentParam{
-		Session: session,
-		MsgRepo: repo, ChatModel: model,
-		SystemSkillProvider: skillRepo,
-		SysCfg:              sconf,
-		DailyStatsRepo:      dailyStatsRepo,
-	}
-	mainAgent, _ := agent.NewMainAgent(param)
-	mainAgent.AddTool(getTestTools())
-	mainAgent.SetFlashModel(summaryModel)
-	mainAgent.SetVisualModel(dmodel)
-	run, err := mainAgent.NewRunner(context.Background())
-	if err != nil {
-		panic(err)
-	}
-	err = run.Query(context.Background(), "帮我读取下这个图片的信息，位置在/images/zxg.jpg", nil)
-	if err != nil {
-		panic(err)
-	}
-	c := run.StartFetch()
-	for v := range c {
-		fmt.Println("sse:", v)
 		if v.Type == agent.SSEEventTypeEnd {
 			fmt.Println("test over")
 		}

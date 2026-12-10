@@ -38,7 +38,6 @@ export interface ModelFormData {
   extraFields: string
   isDefault: number
   isFlash: number
-  isVisual: number
   remark: string
 }
 
@@ -55,7 +54,6 @@ export interface ModelEditFormData {
   extraFields: string
   isDefault: number
   isFlash: number
-  isVisual: number
   status: number
   remark: string
 }

@@ -93,7 +93,6 @@ func (provider *DeepSeekProvider) SetProxy(addr string) error {
 type DeepseekModel struct {
 	openai.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -108,8 +107,4 @@ func (dm *DeepseekModel) Provider() string {
 
 func (dm *DeepseekModel) ContextLength() int {
 	return dm.contextLen
-}
-
-func (dm *DeepseekModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }

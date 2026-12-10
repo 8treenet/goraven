@@ -12,6 +12,7 @@ import (
 	"io"
 	"runtime/debug"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -40,6 +41,62 @@ type collectedMsg struct {
 	ext              string
 	toolCallIds      []string
 	toolCallsInfo    string
+}
+
+// toolResultTextContent 提取工具消息可落库的文本内容。
+// 标准工具结果取 Content；增强（多模态）工具结果 Content 为空、内容在
+// UserInputMultiContent 部件中：文本部件原样拼接，非文本部件（图片/视频/
+// 音频/文件）以占位符表示，避免把二进制数据灌进聊天记录，同时保留
+// “读过什么”的上下文（文件路径可从历史中的工具调用参数得知）。
+func toolResultTextContent(msg *schema.Message) string {
+	if msg == nil {
+		return ""
+	}
+	if len(msg.UserInputMultiContent) == 0 {
+		return msg.Content
+	}
+	parts := make([]string, 0, len(msg.UserInputMultiContent))
+	for _, part := range msg.UserInputMultiContent {
+		switch part.Type {
+		case schema.ChatMessagePartTypeText:
+			if part.Text != "" {
+				parts = append(parts, part.Text)
+			}
+		case schema.ChatMessagePartTypeImageURL:
+			mime := ""
+			if part.Image != nil {
+				mime = part.Image.MIMEType
+			}
+			parts = append(parts, mediaPartPlaceholder("image", mime))
+		case schema.ChatMessagePartTypeVideoURL:
+			mime := ""
+			if part.Video != nil {
+				mime = part.Video.MIMEType
+			}
+			parts = append(parts, mediaPartPlaceholder("video", mime))
+		case schema.ChatMessagePartTypeAudioURL:
+			mime := ""
+			if part.Audio != nil {
+				mime = part.Audio.MIMEType
+			}
+			parts = append(parts, mediaPartPlaceholder("audio", mime))
+		case schema.ChatMessagePartTypeFileURL:
+			mime := ""
+			if part.File != nil {
+				mime = part.File.MIMEType
+			}
+			parts = append(parts, mediaPartPlaceholder("file", mime))
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// mediaPartPlaceholder 生成非文本部件的落库占位符，如 [image:image/png]。
+func mediaPartPlaceholder(kind, mime string) string {
+	if mime == "" {
+		return "[" + kind + "]"
+	}
+	return "[" + kind + ":" + mime + "]"
 }
 
 // activeRunners 全局运行器映射表，跨请求持久化
@@ -477,7 +534,7 @@ func (runner *MainRunner) loop(ctx context.Context, content string, media []Medi
 		promptCachedTokens += msgPromptCachedTokens
 		lastPromptTokens = msgPromptTokens
 
-		if msgPromptTokens > 0 {
+		if event.AgentName == mainAgentName && msgPromptTokens > 0 {
 			runner.sendSSEEventNoFlush(&SSEEvent{
 				Type: SSEEventTypeContext,
 				Context: &SSEContextInfo{
@@ -548,7 +605,7 @@ func (runner *MainRunner) streamLoop(agentName string, mv *adk.MessageVariant, t
 
 		// Tool result stream: accumulate but don't emit SSE events
 		if mv.Role == schema.Tool {
-			streamContent += chunk.Content
+			streamContent += toolResultTextContent(chunk)
 			if chunk.ToolCallID != "" {
 				streamToolCallID = chunk.ToolCallID
 			}
@@ -715,7 +772,7 @@ func (runner *MainRunner) nonStreamLoop(agentName string, mv *adk.MessageVariant
 	}
 
 	if mv.Role == schema.Tool {
-		if msg.Content != "" || msg.ToolCallID != "" {
+		if msg.Content != "" || msg.ToolCallID != "" || len(msg.UserInputMultiContent) > 0 {
 			extData, _ := json.Marshal(po.ToolExt{ToolCallID: msg.ToolCallID, ToolName: msg.ToolName})
 			var toolCallIds []string
 			if msg.ToolCallID != "" {
@@ -723,7 +780,7 @@ func (runner *MainRunner) nonStreamLoop(agentName string, mv *adk.MessageVariant
 			}
 			return collectedMsg{
 				roleType:    po.RoleTypeTool,
-				content:     msg.Content,
+				content:     toolResultTextContent(msg),
 				ext:         string(extData),
 				toolCallIds: toolCallIds,
 			}, 0, 0, 0

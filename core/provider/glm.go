@@ -93,7 +93,6 @@ func (provider *GLMProvider) Models() ([]ModelInfo, error) {
 type GLMModel struct {
 	openai.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -108,8 +107,4 @@ func (m *GLMModel) Provider() string {
 
 func (m *GLMModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *GLMModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }

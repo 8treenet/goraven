@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { AlertCircle, RefreshCw, Star, Zap, Image } from 'lucide-react'
+import { AlertCircle, RefreshCw, Star, Zap } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -202,7 +202,7 @@ export function PersonaInfoDialog({
                         <span className="w-32 shrink-0 text-xs text-text-3">{t('personas.contextLength')}</span>
                         <span className="text-sm text-text-1">{formatK(modelInfo.contextLen)}</span>
                       </div>
-                      {(!!modelInfo.isDefault || !!modelInfo.isFlash || !!modelInfo.isVisual) && (
+                      {(!!modelInfo.isDefault || !!modelInfo.isFlash) && (
                         <div className="flex items-center">
                           <span className="w-32 shrink-0 text-xs text-text-3">{t('adminModels.labels')}</span>
                           <span className="flex items-center gap-1">
@@ -216,12 +216,6 @@ export function PersonaInfoDialog({
                               <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs bg-interactive text-bg-base">
                                 <Zap className="size-2.5" />
                                 {t('adminModels.flash')}
-                              </span>
-                            )}
-                            {!!modelInfo.isVisual && (
-                              <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs bg-interactive/15 text-interactive">
-                                <Image className="size-2.5" />
-                                {t('adminModels.multimodal')}
                               </span>
                             )}
                           </span>

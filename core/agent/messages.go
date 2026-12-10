@@ -3,16 +3,15 @@ package agent
 import (
 	"encoding/json"
 	"goraven/backend/po"
-	"goraven/core/tools"
 
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/schema"
 )
 
-// MediaItem 多模态媒体附件条目（直接模式），与 po.Message.Media JSON 对应。
+// MediaItem 媒体附件条目（直接模式），与 po.Message.Media JSON 对应。
 // URL 为 FileLink 签发的 72h 外链，重建历史时直接复用，不重新签发。
 type MediaItem struct {
-	Type string `json:"type"` // image/video/audio（对应 tools.MediaType*）
+	Type string `json:"type"` // image/video/audio（对应 MediaType*）
 	Path string `json:"path"` // 沙盒相对路径，如 /temp/xxx.jpg
 	URL  string `json:"url"`  // 可公网访问的文件外链
 }
@@ -22,17 +21,17 @@ func mediaPart(m MediaItem) (schema.MessageInputPart, bool) {
 	url := m.URL
 	common := schema.MessagePartCommon{URL: &url}
 	switch m.Type {
-	case tools.MediaTypeImage:
+	case MediaTypeImage:
 		return schema.MessageInputPart{
 			Type:  schema.ChatMessagePartTypeImageURL,
 			Image: &schema.MessageInputImage{MessagePartCommon: common},
 		}, true
-	case tools.MediaTypeVideo:
+	case MediaTypeVideo:
 		return schema.MessageInputPart{
 			Type:  schema.ChatMessagePartTypeVideoURL,
 			Video: &schema.MessageInputVideo{MessagePartCommon: common},
 		}, true
-	case tools.MediaTypeAudio:
+	case MediaTypeAudio:
 		return schema.MessageInputPart{
 			Type:  schema.ChatMessagePartTypeAudioURL,
 			Audio: &schema.MessageInputAudio{MessagePartCommon: common},

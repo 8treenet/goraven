@@ -477,7 +477,7 @@ function ChatToolbar({
   // “Auto”虚拟选项：仅当存在默认模型时提供，图标使用 GoRaven 品牌图标
   const defaultModels = models?.filter(m => m.isDefault) ?? []
   const virtualDefaultModel: Model | undefined = defaultModels.length > 0
-    ? { id: 0, name: t('chat.autoModel'), provider: '', icon: BRAND_ICON, isDefault: true, isFlash: false, isVisual: false }
+    ? { id: 0, name: t('chat.autoModel'), provider: '', icon: BRAND_ICON, isDefault: true, isFlash: false }
     : undefined
   const selectedModel = !selectedPersona
     ? (formModelId === 0 ? virtualDefaultModel : models?.find(m => m.id === formModelId)) ?? null

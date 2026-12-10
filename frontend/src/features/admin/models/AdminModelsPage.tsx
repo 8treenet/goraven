@@ -153,21 +153,6 @@ export function Component() {
     [],
   )
 
-  const handleSetVisual = useCallback(
-    (modelId: number, currentlyVisual: boolean) => {
-      adminModelsApi.setVisualModel(modelId).then(() => {
-        setModels((prev) =>
-          prev.map((m) => ({
-            ...m,
-            isVisual: (m.aiModelId === modelId ? (currentlyVisual ? 0 : 1) : m.isVisual) as number,
-          })),
-        )
-        toast.success(translate(currentlyVisual ? 'adminModels.unsetMultimodalToast' : 'adminModels.setMultimodal'))
-      }).catch((err: Error) => { toast.error(err.message || translate('common.failed')) })
-    },
-    [],
-  )
-
   const hasFilter = search.trim().length > 0 || providerFilter !== 'all'
 
   const uniqueProviders = useMemo(
@@ -308,7 +293,6 @@ export function Component() {
                     }}
                     onSetDefault={() => handleSetDefault(model.aiModelId, model.isDefault === 1)}
                     onSetFlash={() => handleSetFlash(model.aiModelId)}
-                    onSetVisual={() => handleSetVisual(model.aiModelId, model.isVisual === 1)}
                   />
                 ))}
               </TableBody>

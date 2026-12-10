@@ -66,7 +66,6 @@ func (controller *AdminController) BeforeActivation(b freedom.BeforeActivation) 
 	b.Handle("PUT", "/models/{id:string}/status", "UpdateModelStatus")
 	b.Handle("PUT", "/models/{id:string}/default", "SetDefaultModel")
 	b.Handle("PUT", "/models/{id:string}/flash", "SetFlashModel")
-	b.Handle("PUT", "/models/{id:string}/visual", "SetVisualModel")
 	b.Handle("GET", "/models/{id:string}/members", "ListModelMembers")
 	b.Handle("PUT", "/models/{id:string}/members", "UpdateModelMembers")
 	b.Handle("PUT", "/models/{id:string}/access", "UpdateModelAccess")
@@ -352,20 +351,6 @@ func (controller *AdminController) SetFlashModel(id string) freedom.Result {
 	}
 
 	if err := controller.ModelSev.SetFlashModel(modelId); err != nil {
-		return &infra.JSONResponse{Error: err}
-	}
-
-	return &infra.JSONResponse{Object: map[string]string{"status": "ok"}}
-}
-
-// SetVisualModel 设为多模态识别模型 PUT /api/admin/models/:id/visual
-func (controller *AdminController) SetVisualModel(id string) freedom.Result {
-	modelId, err := strconv.Atoi(id)
-	if err != nil {
-		return &infra.JSONResponse{Error: err}
-	}
-
-	if err := controller.ModelSev.SetVisualModel(modelId); err != nil {
 		return &infra.JSONResponse{Error: err}
 	}
 

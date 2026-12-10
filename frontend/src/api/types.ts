@@ -55,7 +55,6 @@ export interface ModelInfo {
   contextLen: number
   isDefault: number
   isFlash: number
-  isVisual: number
 }
 
 /* ---------- MCP ---------- */
@@ -430,7 +429,6 @@ export interface AdminModelItem {
   extraFields: string
   isDefault: number
   isFlash: number
-  isVisual: number
   status: number
   access: number
   remark: string
@@ -453,7 +451,6 @@ export interface AdminModelDetail {
   extraFields: string
   isDefault: number
   isFlash: number
-  isVisual: number
   status: number
   access: number
   remark: string

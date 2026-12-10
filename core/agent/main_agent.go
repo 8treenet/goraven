@@ -70,7 +70,6 @@ type MainAgent struct {
 	msgRepo         iface.MessageRepo
 	compress        *Compress
 	flashModel      iface.BaseChatModel
-	visualModel     iface.BaseChatModel
 	param           AgentParam
 	box             sandbox.Sandbox
 	runner          *MainRunner      // 保存 runner 引用，用于重试回调发送 SSE 事件
@@ -86,10 +85,6 @@ func (main *MainAgent) SetEnableStreaming(enable bool) {
 
 func (main *MainAgent) SetFlashModel(model iface.BaseChatModel) {
 	main.flashModel = model
-}
-
-func (main *MainAgent) SetVisualModel(model iface.BaseChatModel) {
-	main.visualModel = model
 }
 
 // modelRetryConfig 返回模型重试配置，IsRetryAble 内回调 onModelRetry 通知前端
@@ -148,14 +143,6 @@ func (main *MainAgent) onModelRetry(maxRetries, attempt int, err error) {
 }
 
 func (main *MainAgent) NewRunner(ctx context.Context) (runner *MainRunner, e error) {
-	if main.visualModel != nil {
-		visualTool, err := tools.NewVisualUnderstand(main.param.UserId(), main.visualModel, main.param.DailyStatsRepo)
-		if err != nil {
-			return nil, err
-		}
-		main.AddTool(visualTool)
-	}
-
 	// 文档解析工具：读取/转换 PDF、DOCX 等格式（子 agent 通过 toolList 复制自动获得）
 	// extraWorkspace 与沙盒放行逻辑一致：团队项目目录内的文档也可解析
 	extraWorkspace := ""

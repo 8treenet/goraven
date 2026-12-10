@@ -44,7 +44,6 @@ export function AddModelDrawer({
     extraFields: '',
     isDefault: 0,
     isFlash: 0,
-    isVisual: 0,
     remark: '',
   })
   const [testState, setTestState] = useState<TestState>('idle')
@@ -68,8 +67,7 @@ export function AddModelDrawer({
         extraFields: '',
         isDefault: 0,
         isFlash: 0,
-        isVisual: 0,
-        remark: '',
+            remark: '',
       })
       setTestState('idle')
       setTestError('')
@@ -93,7 +91,6 @@ export function AddModelDrawer({
         extraFields: '',
         isDefault: 0,
         isFlash: duplicateModel.isFlash,
-        isVisual: duplicateModel.isVisual,
         remark: duplicateModel.remark,
       })
       setTestState('idle')
@@ -132,8 +129,7 @@ export function AddModelDrawer({
         extraFields: '',
         isDefault: 0,
         isFlash: 0,
-        isVisual: 0,
-        remark: '',
+            remark: '',
       })
       setTestState('idle')
       setTestError('')
@@ -371,15 +367,6 @@ export function AddModelDrawer({
               />
             </label>
             <p className="text-xs text-text-muted">{t('adminModels.flashHint')}</p>
-            <label className="flex items-center justify-between">
-              <span className="text-sm text-text-2">
-                {t('adminModels.multimodalModel')}</span>
-              <StatusToggle
-                checked={form.isVisual === 1}
-                onChange={(v) => setForm((f) => ({ ...f, isVisual: v ? 1 : 0 }))}
-              />
-            </label>
-            <p className="text-xs text-text-muted">{t('adminModels.multimodalHint')}</p>
           </div>
         </div>
 
@@ -445,7 +432,6 @@ export function EditModelDrawer({
     extraFields: '',
     isDefault: 0,
     isFlash: 0,
-    isVisual: 0,
     status: 1,
     remark: '',
   })
@@ -470,7 +456,6 @@ export function EditModelDrawer({
         extraFields: '',
         isDefault: model.isDefault,
         isFlash: model.isFlash,
-        isVisual: model.isVisual,
         status: model.status,
         remark: model.remark,
       })
@@ -710,15 +695,6 @@ export function EditModelDrawer({
               />
             </label>
             <p className="text-xs text-text-muted">{t('adminModels.flashHint')}</p>
-            <label className="flex items-center justify-between">
-              <span className="text-sm text-text-2">
-                {t('adminModels.multimodalModel')}</span>
-              <StatusToggle
-                checked={form.isVisual === 1}
-                onChange={(v) => setForm((f) => ({ ...f, isVisual: v ? 1 : 0 }))}
-              />
-            </label>
-            <p className="text-xs text-text-muted">{t('adminModels.multimodalHint')}</p>
           </div>
         </div>
 

@@ -313,6 +313,9 @@ func (base *BaseAgent) RegisterLocalFileSystem() (err error) {
 	backedmid, e := mfilesystem.New(context.Background(), &mfilesystem.MiddlewareConfig{
 		Backend:        backend,
 		StreamingShell: shell,
+		// 多模态 read_file：图片/PDF 以图片部件返回给模型（EnhancedInvokableTool），
+		// 文本文件仍以文本部件返回；使 LLM 能直接看懂沙盒内的图片
+		UseMultiModalRead: true,
 	})
 	if e != nil {
 		err = e

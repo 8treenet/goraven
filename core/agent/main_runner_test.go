@@ -61,7 +61,6 @@ func TestNonStreamLoopDoesNotEmitSubAgentToolEvent(t *testing.T) {
 
 type nonStreamRunnerModel struct {
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 }
 
 func (m *nonStreamRunnerModel) Generate(context.Context, []*schema.Message, ...model.Option) (*schema.Message, error) {
@@ -82,10 +81,9 @@ func (m *nonStreamRunnerModel) Stream(context.Context, []*schema.Message, ...mod
 	return nil, nil
 }
 
-func (m *nonStreamRunnerModel) ModelName() string       { return "non-stream-test" }
-func (m *nonStreamRunnerModel) Provider() string        { return "test" }
-func (m *nonStreamRunnerModel) ContextLength() int      { return 1000 }
-func (m *nonStreamRunnerModel) Format() iface.APIFormat { return iface.APIFormatOpenAI }
+func (m *nonStreamRunnerModel) ModelName() string  { return "non-stream-test" }
+func (m *nonStreamRunnerModel) Provider() string   { return "test" }
+func (m *nonStreamRunnerModel) ContextLength() int { return 1000 }
 
 type nonStreamRunnerRepo struct {
 	cachedTokens int

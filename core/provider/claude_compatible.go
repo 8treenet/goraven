@@ -96,7 +96,6 @@ func (provider *ClaudeCompatibleProvider) SetProxy(addr string) error {
 type ClaudeCompatibleModel struct {
 	claude.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName    string
 	providerName string
 	contextLen   int
@@ -112,8 +111,4 @@ func (m *ClaudeCompatibleModel) Provider() string {
 
 func (m *ClaudeCompatibleModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *ClaudeCompatibleModel) Format() iface.APIFormat {
-	return iface.APIFormatClaude
 }

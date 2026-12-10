@@ -100,7 +100,6 @@ func (provider *GeminiProvider) SetProxy(addr string) error {
 type GeminiModel struct {
 	gemini.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -115,8 +114,4 @@ func (m *GeminiModel) Provider() string {
 
 func (m *GeminiModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *GeminiModel) Format() iface.APIFormat {
-	return iface.APIFormatGemini
 }

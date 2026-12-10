@@ -92,7 +92,6 @@ func (service *AIModelService) ListEnabledModels(userId string) ([]vo.UserModelI
 			ContextLen:          m.ContextLen,
 			IsDefault:           m.IsDefault,
 			IsFlash:             m.IsFlash,
-			IsVisual:            m.IsVisual,
 		})
 	}
 	return items, nil
@@ -113,7 +112,6 @@ func (service *AIModelService) GetEnabledModelByID(id int) (*vo.UserModelItem, e
 		ContextLen:          model.ContextLen,
 		IsDefault:           model.IsDefault,
 		IsFlash:             model.IsFlash,
-		IsVisual:            model.IsVisual,
 	}, nil
 }
 
@@ -165,7 +163,6 @@ func (svc *AIModelService) CreateModel(req *vo.AdminCreateModelReq) error {
 		ContextLen:            contextLen,
 		IsDefault:             req.IsDefault,
 		IsFlash:               req.IsFlash,
-		IsVisual:              req.IsVisual,
 		Status:                1,
 		Remark:                req.Remark,
 	}
@@ -241,9 +238,6 @@ func (svc *AIModelService) UpdateModel(id int, req *vo.AdminUpdateModelReq) erro
 	if req.IsFlash != nil {
 		updates["is_flash"] = *req.IsFlash
 	}
-	if req.IsVisual != nil {
-		updates["is_visual"] = *req.IsVisual
-	}
 	/*	暂时关闭启停
 		if req.Status != nil {
 			if *req.Status == 0 && existing.IsDefault == 1 {
@@ -294,7 +288,7 @@ func (svc *AIModelService) UpdateModel(id int, req *vo.AdminUpdateModelReq) erro
 }
 
 // DeleteModel 删除模型
-// 默认模型、Flash 模型、多模态识别模型均不可删除，避免业务功能（对话/Flash/图片理解）静默丢失
+// 默认模型、Flash 模型均不可删除，避免业务功能（对话/Flash）静默丢失
 // 任何会影响仪表盘聚合的模型变更（增删改、启停）都会在操作成功后清空仪表盘缓存，
 // 确保前端立即看到一致的数据，而不是 10 分钟内继续读旧缓存
 func (svc *AIModelService) DeleteModel(id int) error {
@@ -307,9 +301,6 @@ func (svc *AIModelService) DeleteModel(id int) error {
 	}
 	if existing.IsFlash == 1 {
 		return errs.ErrCannotDeleteFlashModel
-	}
-	if existing.IsVisual == 1 {
-		return errs.ErrCannotDeleteVisualModel
 	}
 	if err := svc.ModelRepo.SoftDeleteModel(id); err != nil {
 		return err
@@ -354,7 +345,6 @@ func (svc *AIModelService) GetModelDetail(id int) (*vo.AdminModelDetailRsp, erro
 		ContextLen:            model.ContextLen,
 		IsDefault:             model.IsDefault,
 		IsFlash:               model.IsFlash,
-		IsVisual:              model.IsVisual,
 		Status:                model.Status,
 		Access:                model.Access,
 		Remark:                model.Remark,
@@ -386,24 +376,6 @@ func (svc *AIModelService) SetFlashModel(id int) error {
 		return errs.ErrModelNotFound
 	}
 	if err := svc.ModelRepo.UpdateModel(id, map[string]interface{}{"is_flash": 1}); err != nil {
-		return err
-	}
-	svc.invalidateDashboardCache()
-	return nil
-}
-
-// SetVisualModel 切换多模态模型开关（加入/移出多模态模型池）
-// 多模态模型允许多个，识别时从池中随机选取
-func (svc *AIModelService) SetVisualModel(id int) error {
-	existing, err := svc.ModelRepo.GetModelByID(id)
-	if err != nil {
-		return errs.ErrModelNotFound
-	}
-	isVisual := 1
-	if existing.IsVisual == 1 {
-		isVisual = 0
-	}
-	if err := svc.ModelRepo.UpdateModel(id, map[string]interface{}{"is_visual": isVisual}); err != nil {
 		return err
 	}
 	svc.invalidateDashboardCache()

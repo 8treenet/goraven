@@ -22,7 +22,6 @@ export function createModel(data: {
   extraFields?: string
   isDefault?: number
   isFlash?: number
-  isVisual?: number
   remark?: string
 }) {
   return http.post<AdminModelItem>('/admin/models', data)
@@ -44,8 +43,7 @@ export function updateModel(
     extraFields?: string
     isDefault?: number
     isFlash?: number
-    isVisual?: number
-    status?: number
+      status?: number
     remark?: string
   },
 ) {
@@ -75,11 +73,6 @@ export function setDefaultModel(id: number) {
 /** PUT /api/admin/models/:id/flash */
 export function setFlashModel(id: number) {
   return http.put(`/admin/models/${id}/flash`)
-}
-
-/** PUT /api/admin/models/:id/visual */
-export function setVisualModel(id: number) {
-  return http.put(`/admin/models/${id}/visual`)
 }
 
 /** GET /api/admin/models/:id/members — 查询模型可见成员 */

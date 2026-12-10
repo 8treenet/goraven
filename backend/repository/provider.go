@@ -58,7 +58,6 @@ func (repo *ProviderRepository) PaginateModels(req *vo.AdminModelListReq) ([]vo.
 			ExtraFields:           m.ExtraFields,
 			IsDefault:             m.IsDefault,
 			IsFlash:               m.IsFlash,
-			IsVisual:              m.IsVisual,
 			Status:                m.Status,
 			Access:                m.Access,
 			Remark:                m.Remark,
@@ -72,7 +71,7 @@ func (repo *ProviderRepository) PaginateModels(req *vo.AdminModelListReq) ([]vo.
 
 func (repo *ProviderRepository) CreateModel(model *po.AIModel) error {
 	return repo.db().Transaction(func(tx *gorm.DB) error {
-		// 默认/多模态模型允许多个（组成模型池，解析时随机选取），不做互斥清理；Flash 保持全局唯一
+		// 默认模型允许多个（组成模型池，解析时随机选取），不做互斥清理；Flash 保持全局唯一
 		if model.IsFlash == 1 {
 			if err := tx.Model(&po.AIModel{}).Where("is_flash = 1 AND deleted = 0").Update("is_flash", 0).Error; err != nil {
 				return err
@@ -109,7 +108,7 @@ func (repo *ProviderRepository) GetModelsByIDs(ids []int) ([]po.AIModel, error) 
 
 func (repo *ProviderRepository) UpdateModel(id int, updates map[string]interface{}) error {
 	return repo.db().Transaction(func(tx *gorm.DB) error {
-		// is_default/is_visual 允许多个并存（模型池），不做互斥清理；Flash 保持全局唯一
+		// is_default 允许多个并存（模型池），不做互斥清理；Flash 保持全局唯一
 		if v, ok := updates["is_flash"]; ok && util.IntFromIFace(v) == 1 {
 			if err := tx.Model(&po.AIModel{}).Where("is_flash = 1 AND deleted = 0").Update("is_flash", 0).Error; err != nil {
 				return err
@@ -121,8 +120,8 @@ func (repo *ProviderRepository) UpdateModel(id int, updates map[string]interface
 	})
 }
 
-// SoftDeleteModel 软删除模型，同时清空 isDefault/isFlash/isVisual 标志位
-// 防止删除后仍占用「默认/Flash/视觉」角色，导致 SetDefault/SetFlash/SetVisual 链路与
+// SoftDeleteModel 软删除模型，同时清空 isDefault/isFlash 标志位
+// 防止删除后仍占用「默认/Flash」角色，导致 SetDefault/SetFlash 链路与
 // 已删除行冲突，以及仪表盘模型使用分布出现重复的「Unknown」聚合。
 func (repo *ProviderRepository) SoftDeleteModel(id int) error {
 	return repo.db().Transaction(func(tx *gorm.DB) error {
@@ -131,7 +130,6 @@ func (repo *ProviderRepository) SoftDeleteModel(id int) error {
 			Updates(map[string]interface{}{
 				"is_default": 0,
 				"is_flash":   0,
-				"is_visual":  0,
 				"deleted":    1,
 				"updated":    time.Now(),
 			}).Error; err != nil {
@@ -211,19 +209,6 @@ func (repo *ProviderRepository) GetFlashChatModel(fallbackModelId int) (iface.Ba
 	return repo.GetDefaultChatModel()
 }
 
-// GetVisualChatModel 获取多模态识别模型
-// 多模态模型允许多个（isVisual=1 组成模型池），随机选取一个；池为空返回 nil，不降级
-func (repo *ProviderRepository) GetVisualChatModel() (iface.BaseChatModel, error) {
-	var models []po.AIModel
-	if err := repo.db().Where("is_visual = 1 AND status = 1 AND deleted = 0").Find(&models).Error; err != nil {
-		return nil, nil
-	}
-	if len(models) == 0 {
-		return nil, nil
-	}
-	return repo.createChatModelFromPO(&models[rand.Intn(len(models))], false)
-}
-
 // createChatModelFromPO 根据 po.AIModel 创建聊天模型
 func (repo *ProviderRepository) createChatModelFromPO(model *po.AIModel, reasoning bool) (iface.BaseChatModel, error) {
 	pv, err := provider.GetProviderByName(model.ProviderID, provider.ProviderConfig{
@@ -245,8 +230,6 @@ func (repo *ProviderRepository) createChatModelFromPO(model *po.AIModel, reasoni
 
 	// 会话归并 header 名，按模型行配置，空则不注入
 	result.SetConversationHeaderKey(model.ConversationHeaderKey)
-	// 是否支持多模态，按模型行的 is_visual 标志统一设置
-	result.SetVisualSupport(model.IsVisual == 1)
 	return result, nil
 }
 

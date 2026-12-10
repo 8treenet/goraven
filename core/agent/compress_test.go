@@ -13,7 +13,6 @@ import (
 
 type mockChatModel struct {
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	response string
 }
 
@@ -36,10 +35,6 @@ func (m *mockChatModel) ModelName() string { return "mock" }
 func (m *mockChatModel) Provider() string  { return "mock" }
 func (m *mockChatModel) ContextLength() int {
 	return 200 * 1024
-}
-
-func (m *mockChatModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }
 
 type mockMsgRepo struct {

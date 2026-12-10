@@ -442,7 +442,6 @@ export interface AdminModelItem {
   extraFields: string
   isDefault: number
   isFlash: number
-  isVisual: number
   access: number
   status: number
   remark: string

@@ -91,7 +91,6 @@ func (provider *QwenProvider) Models() ([]ModelInfo, error) {
 type QwenModel struct {
 	qwen.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -106,8 +105,4 @@ func (m *QwenModel) Provider() string {
 
 func (m *QwenModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *QwenModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }

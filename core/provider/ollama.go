@@ -99,7 +99,6 @@ func (provider *OllamaProvider) Models() ([]ModelInfo, error) {
 type OllamaModel struct {
 	ollama.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -114,8 +113,4 @@ func (m *OllamaModel) Provider() string {
 
 func (m *OllamaModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *OllamaModel) Format() iface.APIFormat {
-	return iface.APIFormatOllama
 }

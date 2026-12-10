@@ -77,7 +77,6 @@ func (provider *OpenAIProvider) SetProxy(addr string) error {
 type OpenAIModel struct {
 	openai.ChatModel
 	iface.ConversationHeaderKeyHolder
-	iface.VisualSupportHolder
 	modelName  string
 	contextLen int
 }
@@ -92,8 +91,4 @@ func (m *OpenAIModel) Provider() string {
 
 func (m *OpenAIModel) ContextLength() int {
 	return m.contextLen
-}
-
-func (m *OpenAIModel) Format() iface.APIFormat {
-	return iface.APIFormatOpenAI
 }
