@@ -1,13 +1,13 @@
 package service
 
 import (
-	"math"
 	"goraven/backend/po"
 	"goraven/backend/repository"
 	"goraven/backend/vo"
 	"goraven/backend/vo/errs"
 	"goraven/config"
 	"goraven/util"
+	"math"
 	"strconv"
 	"time"
 
@@ -29,8 +29,8 @@ func init() {
 // SystemSettingService 系统设置服务
 // 提供自描述式设置查询（含 UI 元数据）和批量更新
 type SystemSettingService struct {
-	Worker    freedom.Worker
-	Repo      *repository.SystemSettingRepository
+	Worker freedom.Worker
+	Repo   *repository.SystemSettingRepository
 }
 
 // settingMeta 设置项 UI 元数据，用于前端动态渲染
@@ -66,7 +66,7 @@ var settingRegistry = []settingMeta{
 		displayNameZh: "系统域名", displayNameEn: "System Domain",
 		descriptionZh: "系统对外服务域名，用于生成文件外链和分享链接；多模态（图片/音视频）传给模型需使用文件外链，请配置公网域名",
 		descriptionEn: "Public domain for generating file share links; multimodal (image/audio/video) inputs are passed to models via file external links, so a public domain must be configured",
-		inputType: "text", placeholder: "https://goraven.dev", displayOrder: 1, groupName: "general"},
+		inputType:     "text", placeholder: "https://goraven.dev", displayOrder: 1, groupName: "general"},
 
 	// ---- clawhub ----
 	{key: "clawhub.api_url", valueType: po.ValueTypeString, defaultValue: "https://clawhub.ai",
@@ -151,6 +151,11 @@ var settingRegistry = []settingMeta{
 		descriptionZh: "启用后 Agent 可通过 HTTP GET 读取指定网页内容。注意：仅能获取服务端返回的原始 HTML，无法读取前端渲染的动态页面。",
 		descriptionEn: "Allow agents to fetch web page content via HTTP GET. Note: only raw server-returned HTML is available; client-side rendered pages cannot be read.",
 		inputType:     "switch", displayOrder: 1, groupName: "tools"},
+	{key: "tools.doc_parse_enabled", valueType: po.ValueTypeBool, defaultValue: "true",
+		displayNameZh: "文档解析工具（Docling）", displayNameEn: "Doc Parse Tool (Docling)",
+		descriptionZh: "启用后，Agent 通过文档解析引擎读取 PDF、Word、Excel、PPT 等文档，并可将文档转为 Markdown 文件保存到工作区。关闭后不启用文档解析：PDF 改由模型直接分页看图理解，适合高精度视觉场景；其他文档由模型自行处理。",
+		descriptionEn: "When enabled, agents read PDF, Word, Excel and PPT documents through the document parsing engine and can save documents as Markdown files in the workspace. When disabled, document parsing is off: PDFs are understood by the model from paginated page images directly, suiting high-precision visual scenarios; other documents are handled by the model itself.",
+		inputType:     "switch", displayOrder: 2, groupName: "tools"},
 	{key: "tools.shell_timeout_minutes", valueType: po.ValueTypeInt, defaultValue: "5",
 		displayNameZh: "命令执行超时", displayNameEn: "Command Timeout",
 		descriptionZh: "执行终端命令允许的最长耗时（分钟），超时将自动终止", descriptionEn: "Maximum duration allowed for a single terminal command (minutes). Exceeding this will terminate the command.",

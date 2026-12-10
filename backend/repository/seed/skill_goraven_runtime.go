@@ -65,7 +65,7 @@ LLM 请求失败时系统自动重试，采用退避策略：
 新建文件前，必须先调用 goraven_check_file_exists 检查路径是否已存在。若已存在则调整文件名后重试，禁止不检查直接新建。
 
 ### 文档读取
-聊天附件中的文档以原始文件形式注入，不会自动转换。读取 PDF、Word、PPT、Excel、HTML 等文档内容时，通过 goraven_doc_parse 工具处理。
+聊天附件中的文档以原始文件形式注入，不会自动转换。PDF 优先用文件读取工具分页看图（扫描件、图表或需高精度理解时）；需精确提取长文本、转为 Markdown 或读取 Word/PPT/Excel/HTML 时用 goraven_doc_parse 工具，工具不可用时在执行环境中自行解析，不要硬读二进制内容。
 
 ## Shell 执行细节
 
@@ -222,7 +222,7 @@ After the first exchange in a new session, the system auto-generates a title usi
 Before creating a new file, always call goraven_check_file_exists to verify the path is available. If the file already exists, adjust the filename and retry. Never create a new file without checking first.
 
 ### Document Reading
-Documents in chat attachments are injected as original files and are NOT auto-converted. Use the goraven_doc_parse tool to read PDF, Word, PPT, Excel, HTML etc.
+Documents in chat attachments are injected as original files and are NOT auto-converted. For PDFs, prefer the file read tool with paginated page images (scanned pages, charts, or high-precision understanding); use the goraven_doc_parse tool for exact long-text extraction, Markdown conversion, or Word/PPT/Excel/HTML documents — if unavailable, parse them yourself in the execution environment; never hard-read binary content with file tools.
 
 ## Shell Execution Details
 

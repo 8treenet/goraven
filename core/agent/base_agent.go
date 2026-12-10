@@ -356,7 +356,13 @@ func (base *BaseAgent) RegisterLocalFileSystem() (err error) {
 	var skillBackend skill.Backend
 	var skillErr error
 	if base.systemSkillProvider != nil {
-		sysBackend, e := newSystemSkillBackend(base.systemSkillProvider)
+		// 文档解析工具关闭时，其配套技能 goraven-doc-parse 一并不暴露，
+		// 避免技能文案引导模型调用不存在的 goraven_doc_parse 工具
+		excludeNames := map[string]bool{}
+		if base.sysCfg != nil && !base.sysCfg.DocParseEnabled {
+			excludeNames["goraven-doc-parse"] = true
+		}
+		sysBackend, e := newSystemSkillBackend(base.systemSkillProvider, excludeNames)
 		if e != nil {
 			err = e
 			return

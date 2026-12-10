@@ -49,7 +49,7 @@ description: GoRaven 平台功能概述。涵盖对话模式、附件处理、�
 
 用户在聊天中上传的附件，系统在对话开始前原样存入 <根路径>/temp/ 目录，路径通过 <goraven-upload> 标签出现在消息内容中（该标签由系统生成，你不需要输出）：
 
-- **文档**（PDF、Word、PPT、Excel、HTML 等）：二进制原始文件，必须通过 ` + "`goraven-doc-parse`" + ` 技能读取内容，禁止用文件读取工具直接读取。
+- **文档**（PDF、Word、PPT、Excel、HTML 等）：二进制原始文件。PDF 优先用文件读取工具分页看图（扫描件、图表或需高精度理解时）；需精确提取长文本、转为 Markdown 或读取 Word/PPT/Excel 时用 ` + "`goraven-doc-parse`" + ` 技能，技能不可用时在执行环境中自行解析；不要用文件读取工具硬读二进制内容。
 - **纯文本文件**（txt、log、json、xml、yaml、md 等）：直接用文件读取工具读取。
 - **图片/视频/音频**：已配置公网域名（general.domain）时，以媒体形式直接发送给你，可原生理解；未配置公网域名时以附件标签形式出现，标签内为文件在沙盒中的路径，此时暂无法直接读取其内容，需要提示用户配置公网域名。
 
@@ -287,7 +287,7 @@ Selecting a persona instantly sets up the session for recurring task types — n
 
 When users upload attachments in a conversation, the system stores them as-is under <root>/temp/ before the agent runs. Attachment paths appear in the message via <goraven-upload> tags (system-generated; you do not output these):
 
-- **Documents** (PDF, Word, PPT, Excel, HTML, etc.): binary original files — use the ` + "`goraven-doc-parse`" + ` skill to read their content. Never read them directly with file tools.
+- **Documents** (PDF, Word, PPT, Excel, HTML, etc.): binary original files. For PDFs, prefer the file read tool with paginated page images (scanned pages, charts, or high-precision understanding); use the ` + "`goraven-doc-parse`" + ` skill for exact long-text extraction, Markdown conversion, or Word/PPT/Excel documents — if unavailable, parse them yourself in the execution environment; never hard-read binary content with file tools.
 - **Plain text files** (txt, log, json, xml, yaml, md, etc.): read directly with file tools.
 - **Images/videos/audio**: when a public domain (general.domain) is configured, they are sent directly to you as media parts and natively understandable; without a public domain they appear as attachment tags containing the file path inside the sandbox, and their content cannot be read directly — ask the user to configure a public domain.
 

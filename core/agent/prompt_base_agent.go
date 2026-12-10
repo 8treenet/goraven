@@ -132,8 +132,13 @@ func buildBaseInstructionPromptZh(param AgentParam, isSubAgent bool) string {
 规则:
 - <goraven-ref> 中 type="file" 表示文件，type="dir" 表示目录
 - 标签内的路径是文件系统的绝对路径
-- 文档类文件（PDF/Word/PPT/Excel等）是二进制原始文件，必须通过 goraven-doc-parse 技能读取内容，禁止用文件读取工具直接读取
-- 文本类文件（txt/md/代码/HTML/CSV等）可以直接用文件读取工具读取内容
+`)
+		if param.SysCfg == nil || param.SysCfg.DocParseEnabled {
+			b.WriteString("- 文档类文件：优先用 goraven_doc_parse 工具读取 PDF/Word/PPT/Excel；若结果为空或明显残缺（多为扫描件），再用 read_file 工具分页读取 PDF 看图（支持 pages 参数）；不要用 read_file 硬读办公文档二进制内容\n")
+		} else {
+			b.WriteString("- 文档类文件：用 read_file 工具分页读取 PDF 看图（支持 pages 参数）；Word/PPT/Excel 等用 execute 工具以 Python 解析；不要用 read_file 硬读二进制内容\n")
+		}
+		b.WriteString(`- 文本类文件（txt/md/代码/HTML/CSV等）可以直接用文件读取工具读取内容
 - 附件和引用文件是用户任务的重要上下文，优先理解内容再执行任务
 
 `)
@@ -301,8 +306,13 @@ Attachments sent by users in conversation appear as <goraven-upload> tags; files
 Rules:
 - In <goraven-ref>, type="file" indicates a file, type="dir" indicates a directory
 - The path inside the tag is a filesystem absolute path
-- Document files (PDF/Word/PPT/Excel etc.) are binary original files — use the goraven-doc-parse skill to read their content; never read them directly with file tools
-- Text files (txt/md/code/HTML/CSV etc.) can be read directly with file reading tools
+`)
+		if param.SysCfg == nil || param.SysCfg.DocParseEnabled {
+			b.WriteString("- Document files: prefer the goraven_doc_parse tool for PDF/Word/PPT/Excel; if the result is empty or clearly incomplete (usually scanned pages), then use the read_file tool to read the PDF page images (supports the pages parameter); never hard-read office-document binary content with read_file\n")
+		} else {
+			b.WriteString("- Document files: read PDFs with the read_file tool page by page as images (supports the pages parameter); parse Word/PPT/Excel etc. with the execute tool (e.g. Python); never hard-read binary content with read_file\n")
+		}
+		b.WriteString(`- Text files (txt/md/code/HTML/CSV etc.) can be read directly with file reading tools
 - Attachments and referenced files are important context for the user's task; understand them before executing the task
 
 `)

@@ -23,6 +23,8 @@ type SystemConfig struct {
 
 	WebFetchEnabled bool // 工具组：是否启用网页抓取，默认 true
 
+	DocParseEnabled bool // 工具组：是否启用文档解析工具（Docling），默认 true；关闭后不注入 goraven_doc_parse，PDF 改由多模态 read_file 直接理解
+
 	ShellTimeoutMinutes int // 工具组：Shell 命令执行超时（分钟），默认 5
 
 	ModelMaxRetries       int // agent组：LLM 调用最大重试次数，默认 3
@@ -45,10 +47,11 @@ func NewDefaultSystemConfig() *SystemConfig {
 		FileLinkExpiresHours:       72,
 		KnowledgeEnableOCR:         false,
 		WebFetchEnabled:            true,
+		DocParseEnabled:            true,
 		ShellTimeoutMinutes:        5,
 		ModelMaxRetries:            3,
 		ModelRateLimitWaitSec:      8,
 		ModelBackoffBaseSec:        3,
-		MainAgentTimeoutMinutes:  20,
+		MainAgentTimeoutMinutes:    20,
 	}
 }

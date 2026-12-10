@@ -143,17 +143,11 @@ func (main *MainAgent) onModelRetry(maxRetries, attempt int, err error) {
 }
 
 func (main *MainAgent) NewRunner(ctx context.Context) (runner *MainRunner, e error) {
-	// 文档解析工具：读取/转换 PDF、DOCX 等格式（子 agent 通过 toolList 复制自动获得）
-	// extraWorkspace 与沙盒放行逻辑一致：团队项目目录内的文档也可解析
-	extraWorkspace := ""
-	if main.param.ProjectWorkspace != "" && main.param.Project != "" {
-		extraWorkspace = filepath.Join(main.param.ProjectWorkspace, main.param.Project)
-	}
-	docTool, err := tools.NewDocParse(main.param.userSpace, extraWorkspace)
-	if err != nil {
+	// 文档解析工具：系统配置启用时才注入；关闭时不注入 goraven_doc_parse，
+	// PDF 等文档改由多模态 read_file 直接理解（提示词规则同步切换）
+	if err := main.addDocParseTool(); err != nil {
 		return nil, err
 	}
-	main.AddTool(docTool)
 
 	// 创建自动化任务工具：注入持久化仓储与会话暂存上下文（MCP/技能/项目/模型/角色）
 	if main.param.AutomationTaskRepo != nil && main.param.Session != nil {
@@ -236,6 +230,28 @@ func (main *MainAgent) NewRunner(ctx context.Context) (runner *MainRunner, e err
 	runner = newMainRunner(main, agent, main.enableStreaming)
 	main.runner = runner
 	return
+}
+
+// addDocParseTool 按系统配置注入文档解析工具（Docling）。
+// DocParseEnabled 为 false 时直接不注入：模型无法调用 goraven_doc_parse，
+// PDF 改走多模态 read_file 分页看图（高精度视觉理解场景）。
+// sysCfg 为 nil 时视为开启（保持既有行为）。
+func (main *MainAgent) addDocParseTool() error {
+	if main.sysCfg != nil && !main.sysCfg.DocParseEnabled {
+		return nil
+	}
+	// 读取/转换 PDF、DOCX 等格式（子 agent 通过 toolList 复制自动获得）
+	// extraWorkspace 与沙盒放行逻辑一致：团队项目目录内的文档也可解析
+	extraWorkspace := ""
+	if main.param.ProjectWorkspace != "" && main.param.Project != "" {
+		extraWorkspace = filepath.Join(main.param.ProjectWorkspace, main.param.Project)
+	}
+	docTool, err := tools.NewDocParse(main.param.userSpace, extraWorkspace)
+	if err != nil {
+		return err
+	}
+	main.AddTool(docTool)
+	return nil
 }
 
 // planTaskBaseDir 是 plan task 中间件持久化任务文件使用的目录，
