@@ -25,7 +25,8 @@ import { useT, t as translate } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { TONE_SOFT, TONE_TEXT } from '@/lib/tone'
 import { AutomationStatus } from '@/api/types'
-import type { AutomationTaskDetail, AutomationExecutionItem, AutomationAnswerRsp, ModelInfo } from '@/api/types'
+import type { AutomationTaskDetail, AutomationExecutionItem, AutomationAnswerRsp, ModelInfo, ReasoningEffort } from '@/api/types'
+import { ReasoningEffortPicker } from '@/features/chat/ReasoningEffortPicker'
 import {
   getAutomationTask,
   getTaskExecutions,
@@ -33,6 +34,7 @@ import {
   updateTaskStatus,
   updateTaskRequirement,
   updateTaskModel,
+  updateTaskReasoningEffort,
   deleteTask,
   executeTask,
 } from '@/api/automation'
@@ -456,6 +458,12 @@ export function Component() {
                       setDetail((prev) => (prev ? { ...prev, aiModelId, aiModelName } : prev))
                     }
                   />
+                  <ReasoningEffortRow
+                    detail={detail}
+                    onChanged={(reasoningEffort) =>
+                      setDetail((prev) => (prev ? { ...prev, reasoningEffort } : prev))
+                    }
+                  />
                   <KV
                     k={t('automation.persona')}
                     v={detail.personaName || t('automation.none')}
@@ -540,6 +548,50 @@ function KV({ k, v }: { k: string; v: string }) {
     <div className="flex items-start justify-between gap-3 py-0.5">
       <span className="shrink-0 text-meta text-text-3">{k}</span>
       <span className="text-right text-meta text-text-1">{v}</span>
+    </div>
+  )
+}
+
+const VALID_REASONING_EFFORTS: ReasoningEffort[] = ['low', 'medium', 'high', 'xhigh', 'max']
+
+/** 思考强度行：复用对话的强度选择器，面板向下展开；已完成任务不可修改。未记录的历史任务回退展示 high */
+function ReasoningEffortRow({
+  detail,
+  onChanged,
+}: {
+  detail: AutomationTaskDetail
+  onChanged: (v: ReasoningEffort) => void
+}) {
+  const t = useT()
+  const [saving, setSaving] = useState(false)
+  const effort: ReasoningEffort = VALID_REASONING_EFFORTS.includes(detail.reasoningEffort)
+    ? detail.reasoningEffort
+    : 'high'
+  const done = detail.status === AutomationStatus.Done
+
+  const handleChange = async (v: ReasoningEffort) => {
+    if (v === effort || saving) return
+    setSaving(true)
+    try {
+      await updateTaskReasoningEffort(detail.id, v)
+      onChanged(v)
+      toast.success(t('automation.reasoningEffortUpdated'))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('common.failed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-3 py-0.5">
+      <span className="shrink-0 text-meta text-text-3">{t('automation.reasoningEffort')}</span>
+      <ReasoningEffortPicker
+        value={effort}
+        disabled={done || saving}
+        placement="bottom"
+        onChange={handleChange}
+      />
     </div>
   )
 }

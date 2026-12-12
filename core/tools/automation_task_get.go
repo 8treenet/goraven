@@ -18,11 +18,13 @@ type GetAutomationTaskRequest struct {
 }
 
 // GetAutomationTaskResponse 自动化任务完整详情，含需求描述与状态；
-// 字段命名与 create/list/update 工具保持一致，不含会话暂存字段
+// 字段命名与 create/list/update 工具保持一致；会话暂存字段不返回，思考强度除外
+// （任务执行配置，修改时需回显，未记录的历史任务回退 high）
 type GetAutomationTaskResponse struct {
 	TaskId          int    `json:"task_id" jsonschema:"description=The task ID"`
 	Title           string `json:"title" jsonschema:"description=The task title"`
 	Requirement     string `json:"requirement" jsonschema:"description=The full requirement executed at trigger time"`
+	ReasoningEffort string `json:"reasoning_effort" jsonschema:"description=Reasoning effort used at execution: low/medium/high/xhigh/max"`
 	Status          uint8  `json:"status" jsonschema:"description=0=disabled, 1=enabled, 2=done"`
 	ExecType        uint8  `json:"exec_type" jsonschema:"description=1=once, 2=interval, 3=daily, 4=weekly"`
 	RunAt           string `json:"run_at,omitempty" jsonschema:"description=Run time, YYYY-MM-DD HH:MM (once)"`
@@ -35,7 +37,7 @@ type GetAutomationTaskResponse struct {
 
 // AutomationTaskGetter 查询自动化任务详情工具
 // 返回单个任务的完整信息（含需求描述），供修改任务前获取当前全部字段；
-// 启用/停用/已完成任务均可查询，暂存字段（MCP/技能/项目/模型/角色）不对外返回。
+// 启用/停用/已完成任务均可查询，暂存字段（MCP/技能/项目/模型/角色）不对外返回，思考强度除外。
 type AutomationTaskGetter struct {
 	Name   string
 	Desc   string
@@ -87,6 +89,7 @@ func (g *AutomationTaskGetter) Invoke(_ context.Context, req *GetAutomationTaskR
 		TaskId:          task.Id,
 		Title:           task.Title,
 		Requirement:     task.Requirement,
+		ReasoningEffort: resolveAutomationReasoningEffort(task.ReasoningEffort),
 		Status:          task.Status,
 		ExecType:        task.ExecType,
 		RunAt:           formatAutomationTime(task.RunAt),

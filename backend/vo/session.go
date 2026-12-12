@@ -49,6 +49,7 @@ type SessionDetailRsp struct {
 	Project               string           `json:"project"`                                                     // 项目目录名称，空表示无项目
 	TeamProject           *TeamProjectInfo `json:"sharedProject,omitempty"`                                     // 团队项目，team_project_id>0 时非nil
 	AIModelId             int              `json:"aiModelId"`                                                   // 使用模型的ID
+	ReasoningEffort       string           `json:"reasoningEffort"`                                             // 最后一次对话的思考强度（low/medium/high/xhigh/max），空表示未记录
 	ContextTokens         int              `json:"contextTokens"`                                               // 当前上下文长度
 	PromptTokensCount     int              `json:"promptTokensCount" gorm:"column:prompt_tokens_count"`         //累计promptTokensCount
 	CompletionTokensCount int              `json:"completionTokensCount" gorm:"column:completion_tokens_count"` //累计completionTokensCount

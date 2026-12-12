@@ -24,6 +24,7 @@ type AutomationTaskItem struct {
 	Project           string     `json:"project"`           // 项目目录名称
 	SharedProjectId   int        `json:"sharedProjectId"`   // 团队项目ID，0表示个人项目
 	AIModelId         int        `json:"aiModelId"`         // 使用的模型ID
+	ReasoningEffort   string     `json:"reasoningEffort"`   // 执行的思考强度（low/medium/high/xhigh/max）；历史任务未记录时回退 high 展示
 	PersonaId         int        `json:"personaId"`         // 用户角色ID，0表示未选择
 	AIModelName       string     `json:"aiModelName"`       // 模型展示名称（如 "DeepSeek - DeepSeek V3"），0或已删除为空
 	PersonaName       string     `json:"personaName"`       // 角色名称，0或已删除为空
@@ -69,6 +70,11 @@ type AutomationTaskRequirementReq struct {
 // AutomationTaskModelReq 修改自动化任务模型请求
 type AutomationTaskModelReq struct {
 	AIModelId int `json:"aiModelId"` // 模型ID，0表示默认模型池
+}
+
+// AutomationTaskReasoningReq 修改自动化任务思考强度请求
+type AutomationTaskReasoningReq struct {
+	ReasoningEffort string `json:"reasoningEffort"` // 思考强度（low/medium/high/xhigh/max），不可为空
 }
 
 // AutomationAnswerRsp 执行回复响应（助手最终回复内容）

@@ -6,6 +6,7 @@ import (
 	"goraven/backend/po"
 	"goraven/backend/vo"
 	"goraven/backend/vo/errs"
+	"goraven/core/provider"
 )
 
 func TestExtractAnswer(t *testing.T) {
@@ -176,4 +177,54 @@ func TestFillDisplayFields(t *testing.T) {
 			t.Errorf("非法 JSON 应得到空列表，得到 %v / %v", item.McpNames, item.SkillNames)
 		}
 	})
+}
+
+// TestAutomationReasoningEffort 执行档位解析：任务存有合法档位时透传；
+// 历史任务的空值/非法值回退 high（功能上线前执行时写死的档位），后台执行不因脏数据失败。
+func TestAutomationReasoningEffort(t *testing.T) {
+	cases := []struct {
+		name   string
+		stored string
+		want   provider.ReasoningEffort
+	}{
+		{"空值回退high", "", provider.ReasoningEffortHigh},
+		{"空白回退high", "  ", provider.ReasoningEffortHigh},
+		{"非法值回退high", "bogus", provider.ReasoningEffortHigh},
+		{"已废弃none回退high", "none", provider.ReasoningEffortHigh},
+		{"low透传", "low", provider.ReasoningEffortLow},
+		{"medium透传", "medium", provider.ReasoningEffortMedium},
+		{"high透传", "high", provider.ReasoningEffortHigh},
+		{"xhigh透传", "xhigh", provider.ReasoningEffortXHigh},
+		{"max透传", "max", provider.ReasoningEffortMax},
+		{"带空格归一化", " max ", provider.ReasoningEffortMax},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := automationReasoningEffort(c.stored); got != c.want {
+				t.Errorf("automationReasoningEffort(%q) = %q, want %q", c.stored, got, c.want)
+			}
+		})
+	}
+}
+
+// TestParseTaskReasoningEffort 运行配置修改入参校验：仅接受五档小写取值，空值与非法值报错。
+func TestParseTaskReasoningEffort(t *testing.T) {
+	if got, err := parseTaskReasoningEffort("max"); err != nil || got != provider.ReasoningEffortMax {
+		t.Errorf("parseTaskReasoningEffort(max) = %q, %v; want max, nil", got, err)
+	}
+	for _, in := range []string{"", "  ", "bogus", "HIGH"} {
+		if _, err := parseTaskReasoningEffort(in); err != errs.ErrAutomationTaskReasoningEffortInvalid {
+			t.Errorf("parseTaskReasoningEffort(%q) err = %v, want ErrAutomationTaskReasoningEffortInvalid", in, err)
+		}
+	}
+}
+
+// TestNewItemReasoningEffort 列表条目应带回任务思考强度；未记录的历史任务展示回退 high。
+func TestNewItemReasoningEffort(t *testing.T) {
+	if item := newItem(&po.AutomationTask{ReasoningEffort: "xhigh"}); item.ReasoningEffort != "xhigh" {
+		t.Errorf("stored xhigh item.ReasoningEffort = %q, want %q", item.ReasoningEffort, "xhigh")
+	}
+	if item := newItem(&po.AutomationTask{}); item.ReasoningEffort != "high" {
+		t.Errorf("empty item.ReasoningEffort = %q, want fallback %q", item.ReasoningEffort, "high")
+	}
 }

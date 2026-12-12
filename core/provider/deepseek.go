@@ -2,12 +2,12 @@ package provider
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"goraven/core/iface"
 	"goraven/util"
 	"net/url"
 
+	"github.com/8treenet/freedom"
 	"github.com/8treenet/freedom/infra/requests"
 	"github.com/cloudwego/eino-ext/components/model/openai"
 )
@@ -15,20 +15,18 @@ import (
 const DeepseekProviderName = "deepseek"
 
 func NewDeepSeekProvider(key string, baseURL string) *DeepSeekProvider {
-	mapdata := map[string]any{}
-	json.Unmarshal([]byte(`{"thinking":{"type":"enabled"}}`), &mapdata)
-	return &DeepSeekProvider{Key: key, BaseURL: baseURL, extraFields: mapdata}
+	return &DeepSeekProvider{Key: key, BaseURL: baseURL}
 }
 
 type DeepSeekProvider struct {
-	Key         string
-	BaseURL     string
-	extraFields map[string]any
-	proxyURL    string
+	Key      string
+	BaseURL  string
+	proxyURL string
 }
 
 // CreateModel
-func (provider *DeepSeekProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *DeepSeekProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
+	freedom.Logger().Debugf("CreateModel name:%v effort:%v", modelName, effort)
 	baseURL := provider.BaseURL
 	if baseURL == "" {
 		baseURL = "https://api.deepseek.com/v1"
@@ -39,13 +37,10 @@ func (provider *DeepSeekProvider) CreateModel(modelName string, reasoning bool, 
 		BaseURL: baseURL,
 	}
 
-	if reasoning {
-		config.ReasoningEffort = "xhigh"
-		config.ExtraFields = provider.extraFields
-	}
-
-	if len(provider.extraFields) > 0 {
-		config.ExtraFields = provider.extraFields
+	// thinking 恒开启：发送 reasoning_effort + enabled
+	if effort != "" {
+		config.ReasoningEffort = openai.ReasoningEffortLevel(effort)
+		config.ExtraFields = map[string]any{"thinking": map[string]any{"type": "enabled"}}
 	}
 
 	httpclient := util.GetGoRavenHTTPClient()

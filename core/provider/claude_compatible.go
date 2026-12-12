@@ -7,7 +7,6 @@ import (
 	"net/url"
 
 	"github.com/8treenet/freedom/infra/requests"
-	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/cloudwego/eino-ext/components/model/claude"
 )
 
@@ -28,7 +27,7 @@ type ClaudeCompatibleProvider struct {
 	proxyURL     string
 }
 
-func (provider *ClaudeCompatibleProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *ClaudeCompatibleProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	httpclient := util.GetGoRavenHTTPClient()
 	if provider.proxyURL != "" {
 		httpclient = util.GetProxyHTTPClient(provider.proxyURL)
@@ -39,12 +38,10 @@ func (provider *ClaudeCompatibleProvider) CreateModel(modelName string, reasonin
 		BaseURL:    &provider.BaseURL,
 		HTTPClient: httpclient,
 	}
-	if reasoning {
-		config.MaxTokens = 64000
-		config.ThinkingConfig = &anthropic.ThinkingConfigParamUnion{
-			OfEnabled: &anthropic.ThinkingConfigEnabledParam{
-				BudgetTokens: 32000,
-			},
+	if tc := thinkingConfigForEffort(effort); tc != nil {
+		config.ThinkingConfig = tc
+		if tc.OfEnabled != nil {
+			config.MaxTokens = 64000
 		}
 	}
 

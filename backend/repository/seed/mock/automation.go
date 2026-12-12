@@ -56,6 +56,7 @@ type automationTaskMock struct {
 	skillNames      []string // 技能名为英文标识，语言无关
 	aiModelId       int
 	aiModelName     string // 模型名对齐种子库 displayName，语言无关
+	reasoningEffort string // 执行思考强度，空时展示回退 high
 	personaId       int
 	personaName     bilingual
 	status          uint8
@@ -90,8 +91,9 @@ func automationTaskSpecs() []automationTaskMock {
 			},
 			skillIds: "[5,9,10]", skillNames: []string{"essay-writer", "data-viz-assistant", "presentation-builder"},
 			aiModelId: 1, aiModelName: "deepseek-v4-pro",
-			status:    po.AutomationStatusEnabled,
-			execCount: 28, execHour: 9, execIntervalDays: 1,
+			reasoningEffort: "xhigh",
+			status:          po.AutomationStatusEnabled,
+			execCount:       28, execHour: 9, execIntervalDays: 1,
 		},
 		{
 			id: 4,
@@ -161,6 +163,14 @@ func automationTaskSpecs() []automationTaskMock {
 	}
 }
 
+// automationMockReasoningEffort 演示数据思考强度：未配置时回退 high，与真实服务历史任务回退一致
+func automationMockReasoningEffort(v string) string {
+	if v == "" {
+		return "high"
+	}
+	return v
+}
+
 // buildAutomationTaskItem 静态配置转列表条目 VO
 // 名称列表统一输出空数组而非 null，避免前端对 null 取 length 报错
 func buildAutomationTaskItem(t automationTaskMock) vo.AutomationTaskItem {
@@ -180,6 +190,7 @@ func buildAutomationTaskItem(t automationTaskMock) vo.AutomationTaskItem {
 		McpIds:          t.mcpIds,
 		SkillIds:        t.skillIds,
 		AIModelId:       t.aiModelId,
+		ReasoningEffort: automationMockReasoningEffort(t.reasoningEffort),
 		PersonaId:       t.personaId,
 		AIModelName:     t.aiModelName,
 		PersonaName:     t.personaName.s(),

@@ -211,3 +211,56 @@ func TestUpdateAutomationTaskValidationAndErrors(t *testing.T) {
 		t.Fatalf("weekly 任务应全量回显成功，得到 %+v", repo.updated)
 	}
 }
+
+// ptrString 构造 *string 字面量
+func ptrString(s string) *string { return &s }
+
+// TestUpdateAutomationTaskReasoningEffort 思考强度更新：显式传入时改档（不重算下次执行时间），
+// 省略时保留原档位（兼容未携带该字段的旧全量替换调用），非法值拒绝且不写库。
+func TestUpdateAutomationTaskReasoningEffort(t *testing.T) {
+	next := time.Date(2026, 9, 1, 8, 30, 0, 0, time.Local)
+	newRepo := func() *updateFakeRepo {
+		return &updateFakeRepo{stored: &po.AutomationTask{
+			Id: 5, Title: "每日备份", Requirement: "r", UserId: "user-001",
+			ExecType: po.AutomationExecTypeDaily, FixedTime: "09:30", ReasoningEffort: "low",
+			NextRunAt: next, Status: po.AutomationStatusEnabled,
+		}}
+	}
+	baseReq := tools.UpdateAutomationTaskRequest{
+		TaskId: 5, Title: "每日备份", Requirement: "r",
+		ExecType: po.AutomationExecTypeDaily, FixedTime: "09:30",
+	}
+
+	// 显式改档 low -> max
+	repo := newRepo()
+	req := baseReq
+	req.ReasoningEffort = ptrString("max")
+	invokeUpdate(t, newUpdateTool(t, repo), req)
+	if repo.updated == nil || repo.updated.ReasoningEffort != "max" {
+		t.Fatalf("显式传入 max 应更新思考强度，得到 %+v", repo.updated)
+	}
+	if repo.gotRecompute {
+		t.Fatal("仅改思考强度不应重算 NextRunAt")
+	}
+
+	// 省略该字段时保留原档位
+	repo = newRepo()
+	invokeUpdate(t, newUpdateTool(t, repo), baseReq)
+	if repo.updated == nil || repo.updated.ReasoningEffort != "low" {
+		t.Fatalf("省略 reasoning_effort 应保留原档位 low，得到 %+v", repo.updated)
+	}
+
+	// 非法值与空值拒绝且不写库
+	for _, bad := range []string{"bogus", "", "HIGH"} {
+		repo = newRepo()
+		req = baseReq
+		req.ReasoningEffort = ptrString(bad)
+		data, _ := json.Marshal(req)
+		if _, err := newUpdateTool(t, repo).InvokableRun(context.Background(), string(data)); err == nil {
+			t.Fatalf("非法思考强度 %q 应返回错误", bad)
+		}
+		if repo.updated != nil {
+			t.Fatalf("非法思考强度 %q 不应触发写库", bad)
+		}
+	}
+}

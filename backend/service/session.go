@@ -94,6 +94,7 @@ func (service *SessionService) GetSession(sessionId string, userId string) (*vo.
 		Project:               session.Project,
 		TeamProject:           sharedInfo,
 		AIModelId:             session.AIModelId,
+		ReasoningEffort:       session.ReasoningEffort,
 		ContextTokens:         session.ContextTokens,
 		PromptTokensCount:     session.PromptTokensCount,
 		CompletionTokensCount: session.CompletionTokensCount,

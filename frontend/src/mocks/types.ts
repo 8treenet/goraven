@@ -166,7 +166,7 @@ export interface ChatRequest {
   personaId?: number
   mcpIds: number[]
   skillIds: number[]
-  reasoning: number
+  reasoningEffort: 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 }
 
 export interface ChatResponse {

@@ -27,9 +27,9 @@ func TestChatService_resolveSession(t *testing.T) {
 		SessionId: &sid,
 		AIModelId: 1,
 		// PersonaId: new(int),
-		McpIds:    []int{1, 2},
-		SkillIds:  []int{9, 10},
-		Reasoning: 1,
+		McpIds:          []int{1, 2},
+		SkillIds:        []int{9, 10},
+		ReasoningEffort: "high",
 	})
 	if err != nil {
 		panic(err)
@@ -52,9 +52,9 @@ func TestChatService_resolveSession2(t *testing.T) {
 		AIModelId: 1,
 		Content:   "啊多久啊就是觉得啥的",
 		// PersonaId: new(int),
-		McpIds:    []int{1, 2},
-		SkillIds:  []int{9, 10},
-		Reasoning: 1,
+		McpIds:          []int{1, 2},
+		SkillIds:        []int{9, 10},
+		ReasoningEffort: "high",
 	})
 	if err != nil {
 		panic(err)
@@ -75,10 +75,10 @@ func TestChatService_resolveSession3(t *testing.T) {
 	personaId := 3
 	session, persona, mcpIds, skillIds, userRole, err := service.resolveSession("999", &vo.ChatReq{
 		//SessionId: &sid,
-		AIModelId: 1,
-		Content:   "啊多久啊就是觉得啥的",
-		PersonaId: &personaId,
-		Reasoning: 1,
+		AIModelId:       1,
+		Content:         "啊多久啊就是觉得啥的",
+		PersonaId:       &personaId,
+		ReasoningEffort: "high",
 	})
 	if err != nil {
 		panic(err)
@@ -101,9 +101,9 @@ func TestChatService_resolveSession4(t *testing.T) {
 		SessionId: &sid,
 		AIModelId: 1,
 		// PersonaId: new(int),
-		McpIds:    []int{1},
-		SkillIds:  []int{9},
-		Reasoning: 1,
+		McpIds:          []int{1},
+		SkillIds:        []int{9},
+		ReasoningEffort: "high",
 	})
 	if err != nil {
 		panic(err)

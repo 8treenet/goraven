@@ -6,6 +6,7 @@ import type {
   AutomationTaskDetail,
   AutomationExecutionItem,
   AutomationAnswerRsp,
+  ReasoningEffort,
 } from './types'
 
 /** GET /api/automationTasks?page=1&pageSize=20&status=1（status 不传时不过滤） */
@@ -46,6 +47,11 @@ export function updateTaskRequirement(id: number, requirement: string) {
 /** PUT /api/automationTasks/:id/model（仅未选角色且未完成的任务可修改，0 表示默认模型池） */
 export function updateTaskModel(id: number, aiModelId: number) {
   return http.put<{ status: string }>(`/automationTasks/${id}/model`, { aiModelId })
+}
+
+/** PUT /api/automationTasks/:id/reasoningEffort（仅未完成的任务可修改，不限角色） */
+export function updateTaskReasoningEffort(id: number, reasoningEffort: ReasoningEffort) {
+  return http.put<{ status: string }>(`/automationTasks/${id}/reasoningEffort`, { reasoningEffort })
 }
 
 /** POST /api/automationTasks/:id/execute */

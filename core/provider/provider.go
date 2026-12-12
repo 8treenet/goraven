@@ -12,6 +12,32 @@ type ModelInfo struct {
 	OwnedBy string `json:"owned_by"`
 }
 
+// ReasoningEffort 思考强度，取值与 OpenAI reasoning_effort 参数一致。
+// 各 provider 的 CreateModel 负责把它翻译到自己线格式的对应参数。
+type ReasoningEffort string
+
+const (
+	ReasoningEffortLow    ReasoningEffort = "low"
+	ReasoningEffortMedium ReasoningEffort = "medium"
+	ReasoningEffortHigh   ReasoningEffort = "high"
+	ReasoningEffortXHigh  ReasoningEffort = "xhigh"
+	ReasoningEffortMax    ReasoningEffort = "max"
+)
+
+// NormalizeReasoningEffort 校验 API 传入的档位字符串：空值按 medium（内部调用默认档）；
+// 只接受 low/medium/high/xhigh/max 五档小写取值，其余报错。
+func NormalizeReasoningEffort(s string) (ReasoningEffort, error) {
+	switch ReasoningEffort(s) {
+	case "":
+		return ReasoningEffortMedium, nil
+	case ReasoningEffortLow, ReasoningEffortMedium,
+		ReasoningEffortHigh, ReasoningEffortXHigh, ReasoningEffortMax:
+		return ReasoningEffort(s), nil
+	default:
+		return "", errors.New("invalid reasoningEffort: " + s)
+	}
+}
+
 type Provider interface {
 	// ProviderInfo 供应商信息
 	Name() string // 供应商标识，如 "deepseek", "glm"
@@ -21,8 +47,9 @@ type Provider interface {
 
 	// CreateModel 根据模型名称创建 BaseChatModel 实例
 	// modelName: 模型名称
-	// temperature: 温度参数，0 表示使用默认值
-	CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error)
+	// effort: 思考强度（OpenAI reasoning_effort 取值），由各 provider 翻译到自身线格式
+	// contextLen: 上下文长度（tokens）
+	CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error)
 
 	//设置代理
 	SetProxy(url string) error

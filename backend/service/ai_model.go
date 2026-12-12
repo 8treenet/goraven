@@ -141,7 +141,7 @@ func (svc *AIModelService) CreateModel(req *vo.AdminCreateModelReq) error {
 
 	contextLen := req.ContextLen
 	if contextLen <= 0 {
-		contextLen = 200
+		contextLen = 1000
 	}
 
 	displayName := req.DisplayName
@@ -451,7 +451,7 @@ func (svc *AIModelService) testModelKeys(providerID, apiKey, baseURL, extraField
 }
 
 func (svc *AIModelService) testSingleKey(pv provider.Provider, modelName string, contextLen int, conversationHeaderKey string) error {
-	chatModel, err := pv.CreateModel(modelName, false, contextLen*1024)
+	chatModel, err := pv.CreateModel(modelName, provider.ReasoningEffortMedium, contextLen*1024)
 	if err != nil {
 		return errs.NewFormatError("create model error: %v", "创建模型错误: %v", err)
 	}

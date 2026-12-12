@@ -10,6 +10,7 @@ import (
 	"goraven/backend/po"
 	"goraven/config"
 	"goraven/core/iface"
+	"goraven/core/provider"
 
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/components/tool/utils"
@@ -24,6 +25,21 @@ type AutomationStaging struct {
 	SharedProjectId int
 	AIModelId       int
 	PersonaId       int
+	ReasoningEffort string // 会话当前思考强度（low/medium/high/xhigh/max），创建时继承
+}
+
+// resolveAutomationReasoningEffort 归一化任务思考强度存档值：合法五档透传，
+// 空值/非法值回退 high（与此前执行时写死的档位一致）
+func resolveAutomationReasoningEffort(stored string) string {
+	s := strings.TrimSpace(stored)
+	if s == "" {
+		return string(provider.ReasoningEffortHigh)
+	}
+	effort, err := provider.NormalizeReasoningEffort(s)
+	if err != nil {
+		return string(provider.ReasoningEffortHigh)
+	}
+	return string(effort)
 }
 
 // CreateAutomationTaskRequest 创建自动化任务工具的请求参数
@@ -46,7 +62,7 @@ type CreateAutomationTaskResponse struct {
 
 // CreateAutomationTask 创建自动化任务工具
 // 通过对话创建定时任务：执行参数由 LLM 提供并校验，会话上下文（MCP/技能/项目/
-// 模型/角色）在构建时注入暂存，持久化通过注入的 AutomationTaskRepo 完成。
+// 模型/角色/思考强度）在构建时注入暂存，持久化通过注入的 AutomationTaskRepo 完成。
 type CreateAutomationTask struct {
 	Name    string
 	Desc    string
@@ -56,9 +72,9 @@ type CreateAutomationTask struct {
 }
 
 const (
-	CreateAutomationTaskToolDesc = `Creates a scheduled automation task. It inherits the current conversation's model, persona, project, MCP servers and skills automatically — never ask the user about them. Provide title, a self-contained requirement, and the schedule. Omit fields irrelevant to exec_type. Confirm the exact schedule with the user first if ambiguous.`
+	CreateAutomationTaskToolDesc = `Creates a scheduled automation task. It inherits the current conversation's model, persona, project, MCP servers, skills and reasoning effort automatically — never ask the user about them. Provide title, a self-contained requirement, and the schedule. Omit fields irrelevant to exec_type. Confirm the exact schedule with the user first if ambiguous.`
 
-	CreateAutomationTaskToolDescChinese = `创建定时自动化任务。自动继承当前会话的模型、角色、项目、MCP 与技能，无需询问用户。提供标题、自包含的需求与执行计划；与 exec_type 无关的字段不要传。计划有歧义时先与用户确认。`
+	CreateAutomationTaskToolDescChinese = `创建定时自动化任务。自动继承当前会话的模型、角色、项目、MCP、技能与思考强度，无需询问用户。提供标题、自包含的需求与执行计划；与 exec_type 无关的字段不要传。计划有歧义时先与用户确认。`
 )
 
 // NewAutomationTaskCreator 创建自动化任务工具
@@ -188,6 +204,7 @@ func (c *CreateAutomationTask) buildTask(title, requirement string, execType uin
 		SharedProjectId: c.staging.SharedProjectId,
 		AIModelId:       c.staging.AIModelId,
 		PersonaId:       c.staging.PersonaId,
+		ReasoningEffort: resolveAutomationReasoningEffort(c.staging.ReasoningEffort),
 		Status:          po.AutomationStatusEnabled,
 	}
 }

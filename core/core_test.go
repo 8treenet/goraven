@@ -209,11 +209,11 @@ func getTestDeepSeekModel() (model iface.BaseChatModel, summaryModel iface.BaseC
 	if err != nil {
 		panic(err)
 	}
-	model, err = pv.CreateModel("deepseek-v4-flash", true, 1000000)
+	model, err = pv.CreateModel("deepseek-v4-flash", provider.ReasoningEffortHigh, 1000000)
 	if err != nil {
 		panic(err)
 	}
-	summaryModel, err = pv.CreateModel("deepseek-v4-flash", false, 1000000)
+	summaryModel, err = pv.CreateModel("deepseek-v4-flash", provider.ReasoningEffortMedium, 1000000)
 	if err != nil {
 		panic(err)
 	}
@@ -227,11 +227,11 @@ func getTestFreeModel() (model iface.BaseChatModel, summaryModel iface.BaseChatM
 		panic(err)
 	}
 
-	model, err = pv.CreateModel("tencent/hy3-preview:free", true, 1000000)
+	model, err = pv.CreateModel("tencent/hy3-preview:free", provider.ReasoningEffortHigh, 1000000)
 	if err != nil {
 		panic(err)
 	}
-	summaryModel, err = pv.CreateModel("tencent/hy3-preview:free", false, 1000000)
+	summaryModel, err = pv.CreateModel("tencent/hy3-preview:free", provider.ReasoningEffortMedium, 1000000)
 	if err != nil {
 		panic(err)
 	}
@@ -243,11 +243,11 @@ func getTestDoubaoModel() (model iface.BaseChatModel, summaryModel iface.BaseCha
 	if err != nil {
 		panic(err)
 	}
-	model, err = pv.CreateModel("doubao-seed-2-0-pro-260215", true, 1000000)
+	model, err = pv.CreateModel("doubao-seed-2-0-pro-260215", provider.ReasoningEffortHigh, 1000000)
 	if err != nil {
 		panic(err)
 	}
-	summaryModel, err = pv.CreateModel("doubao-seed-2-0-pro-260215", false, 1000000)
+	summaryModel, err = pv.CreateModel("doubao-seed-2-0-pro-260215", provider.ReasoningEffortMedium, 1000000)
 	if err != nil {
 		panic(err)
 	}

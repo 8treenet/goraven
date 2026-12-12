@@ -26,6 +26,7 @@ func init() {
 // PUT /api/automationTasks/{id}/status                            启用/停用任务
 // PUT /api/automationTasks/{id}/requirement                       修改任务需求描述
 // PUT /api/automationTasks/{id}/model                             修改任务模型（未选角色且未完成时）
+// PUT /api/automationTasks/{id}/reasoningEffort                   修改任务思考强度（未完成时）
 // POST /api/automationTasks/{id}/execute                          立即执行任务
 type AutomationController struct {
 	AutomationSev *service.AutomationService
@@ -43,6 +44,7 @@ func (controller *AutomationController) BeforeActivation(b freedom.BeforeActivat
 	b.Handle("PUT", "/{id:int}/status", "UpdateTaskStatus")
 	b.Handle("PUT", "/{id:int}/requirement", "UpdateTaskRequirement")
 	b.Handle("PUT", "/{id:int}/model", "UpdateTaskModel")
+	b.Handle("PUT", "/{id:int}/reasoningEffort", "UpdateTaskReasoningEffort")
 	b.Handle("POST", "/{id:int}/execute", "ExecuteTask")
 }
 
@@ -153,6 +155,20 @@ func (controller *AutomationController) UpdateTaskModel(id int) freedom.Result {
 	}
 	userId := controller.Request.GetUserId()
 	if err := controller.AutomationSev.UpdateTaskModel(id, userId, req); err != nil {
+		return &infra.JSONResponse{Error: err}
+	}
+	return &infra.JSONResponse{Object: map[string]string{"status": "ok"}}
+}
+
+// UpdateTaskReasoningEffort 修改任务思考强度 PUT /api/automationTasks/:id/reasoningEffort
+// 思考强度不由角色决定，已选角色的任务同样可改；已完成任务不可改
+func (controller *AutomationController) UpdateTaskReasoningEffort(id int) freedom.Result {
+	req := &vo.AutomationTaskReasoningReq{}
+	if err := controller.Request.ReadJSON(req); err != nil {
+		return &infra.JSONResponse{Error: err}
+	}
+	userId := controller.Request.GetUserId()
+	if err := controller.AutomationSev.UpdateTaskReasoningEffort(id, userId, req); err != nil {
 		return &infra.JSONResponse{Error: err}
 	}
 	return &infra.JSONResponse{Object: map[string]string{"status": "ok"}}

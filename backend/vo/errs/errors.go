@@ -504,6 +504,14 @@ var (
 		enMessage: "model not found or not available",
 		zhMessage: "模型不存在或不可用",
 	}
+	ErrAutomationTaskReasoningEffortInvalid = &Error{
+		enMessage: "reasoningEffort must be one of low/medium/high/xhigh/max",
+		zhMessage: "思考强度无效，仅支持 low/medium/high/xhigh/max",
+	}
+	ErrAutomationTaskReasoningEffortDone = &Error{
+		enMessage: "completed task reasoning effort cannot be changed",
+		zhMessage: "已完成的任务不可修改思考强度",
+	}
 	ErrDailyTokenLimitExceeded = &Error{
 		enMessage: "daily token limit exceeded, please try again tomorrow or contact your administrator",
 		zhMessage: "今日 Token 用量已达上限，请明日再试或联系管理员调整额度",

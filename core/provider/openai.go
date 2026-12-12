@@ -24,7 +24,7 @@ type OpenAIProvider struct {
 	proxyURL string
 }
 
-func (provider *OpenAIProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *OpenAIProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	httpclient := util.GetGoRavenHTTPClient()
 	if provider.proxyURL != "" {
 		httpclient = util.GetProxyHTTPClient(provider.proxyURL)
@@ -35,8 +35,8 @@ func (provider *OpenAIProvider) CreateModel(modelName string, reasoning bool, co
 		HTTPClient: httpclient,
 	}
 
-	if reasoning {
-		config.ReasoningEffort = openai.ReasoningEffortLevelHigh
+	if effort != "" {
+		config.ReasoningEffort = openai.ReasoningEffortLevel(effort)
 	}
 
 	chatModel, err := openai.NewChatModel(context.Background(), config)

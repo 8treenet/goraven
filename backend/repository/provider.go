@@ -186,7 +186,7 @@ func (repo *ProviderRepository) GetDefaultChatModel() (iface.BaseChatModel, erro
 	if err != nil {
 		return nil, err
 	}
-	return repo.createChatModelFromPO(model, false)
+	return repo.createChatModelFromPO(model, provider.ReasoningEffortMedium)
 }
 
 // GetFlashChatModel 获取 Flash 模型
@@ -195,13 +195,13 @@ func (repo *ProviderRepository) GetFlashChatModel(fallbackModelId int) (iface.Ba
 	// 1. 优先使用 Flash 模型
 	var model po.AIModel
 	if err := repo.db().Where("is_flash = 1 AND status = 1 AND deleted = 0").First(&model).Error; err == nil {
-		return repo.createChatModelFromPO(&model, false)
+		return repo.createChatModelFromPO(&model, provider.ReasoningEffortMedium)
 	}
 
 	// 2. 其次使用 fallbackModelId
 	if fallbackModelId > 0 {
 		if m, err := repo.GetModelByID(fallbackModelId); err == nil {
-			return repo.createChatModelFromPO(m, false)
+			return repo.createChatModelFromPO(m, provider.ReasoningEffortMedium)
 		}
 	}
 
@@ -210,7 +210,7 @@ func (repo *ProviderRepository) GetFlashChatModel(fallbackModelId int) (iface.Ba
 }
 
 // createChatModelFromPO 根据 po.AIModel 创建聊天模型
-func (repo *ProviderRepository) createChatModelFromPO(model *po.AIModel, reasoning bool) (iface.BaseChatModel, error) {
+func (repo *ProviderRepository) createChatModelFromPO(model *po.AIModel, effort provider.ReasoningEffort) (iface.BaseChatModel, error) {
 	pv, err := provider.GetProviderByName(model.ProviderID, provider.ProviderConfig{
 		APIKey:      model.APIKey,
 		BaseURL:     model.BaseURL,
@@ -223,7 +223,7 @@ func (repo *ProviderRepository) createChatModelFromPO(model *po.AIModel, reasoni
 		pv.SetProxy(model.ProxyURL)
 	}
 
-	result, err := pv.CreateModel(model.ModelName, reasoning, model.ContextLenInTokens())
+	result, err := pv.CreateModel(model.ModelName, effort, model.ContextLenInTokens())
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +236,7 @@ func (repo *ProviderRepository) createChatModelFromPO(model *po.AIModel, reasoni
 // CreateChatModelFromID 根据模型ID创建聊天模型，支持控制推理模式
 // 返回 chatModel（LLM 客户端）、aiModel（模型元数据，含 DisplayName/Icon/ContextLen）、
 // aiModelId（实际使用的模型ID）和 error
-func (repo *ProviderRepository) CreateChatModelFromID(aiModelId int, reasoning bool) (iface.BaseChatModel, *po.AIModel, int, error) {
+func (repo *ProviderRepository) CreateChatModelFromID(aiModelId int, effort provider.ReasoningEffort) (iface.BaseChatModel, *po.AIModel, int, error) {
 	var am *po.AIModel
 	var defaultModel *po.AIModel
 	var defaultModelErr error
@@ -254,7 +254,7 @@ func (repo *ProviderRepository) CreateChatModelFromID(aiModelId int, reasoning b
 		return nil, nil, 0, errs.ErrModelAndDefaultNotFound
 	}
 
-	resultModel, err := repo.createChatModelFromPO(am, reasoning)
+	resultModel, err := repo.createChatModelFromPO(am, effort)
 	return resultModel, am, am.AIModelId, err
 }
 

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"goraven/core/iface"
 	"goraven/util"
@@ -28,7 +27,7 @@ type VolcanoProvider struct {
 }
 
 // CreateModel
-func (provider *VolcanoProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *VolcanoProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	baseURL := provider.BaseURL
 	if baseURL == "" {
 		baseURL = "https://ark.cn-beijing.volces.com/api/v3"
@@ -44,9 +43,8 @@ func (provider *VolcanoProvider) CreateModel(modelName string, reasoning bool, c
 		HTTPClient: httpclient,
 	}
 
-	if reasoning {
-		config.ExtraFields = map[string]any{}
-		json.Unmarshal([]byte(`{"thinking":{"type":"enabled"}}`), &config.ExtraFields)
+	if effort != "" {
+		config.ExtraFields = map[string]any{"thinking": map[string]any{"type": "enabled"}}
 	}
 
 	chatModel, err := openai.NewChatModel(context.Background(), config)

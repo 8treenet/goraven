@@ -22,7 +22,7 @@ func TestOpenRouterProvider_DisplayName(t *testing.T) {
 
 func TestOpenRouterProvider_CreateModel(t *testing.T) {
 	provider := provider.NewOpenrouterProvider("sk-or-v1-")
-	chatmodel, err := provider.CreateModel("google/gemma-4-31b-it", true, 250000)
+	chatmodel, err := provider.CreateModel("google/gemma-4-31b-it", "high", 250000)
 	if err != nil {
 		panic(err)
 	}
@@ -35,7 +35,7 @@ func TestOpenRouterProvider_CreateModel(t *testing.T) {
 
 func TestOpenAiProvider_CreateModel(t *testing.T) {
 	provider := provider.NewOpenAICompatibleProvider("kimi", "sk-", "https://api.moonshot.cn/v1", "")
-	chatmodel, err := provider.CreateModel("kimi-k2-thinking", true, 250000)
+	chatmodel, err := provider.CreateModel("kimi-k2-thinking", "high", 250000)
 	if err != nil {
 		panic(err)
 	}
@@ -54,7 +54,7 @@ func TestQwenProvider_DisplayName(t *testing.T) {
 
 func TestQwenProvider_CreateModel(t *testing.T) {
 	provider := provider.NewQwenProvider("sk-", "")
-	chatmodel, err := provider.CreateModel("qwen3.6-plus", true, 250000)
+	chatmodel, err := provider.CreateModel("qwen3.6-plus", "high", 250000)
 	if err != nil {
 		panic(err)
 	}
@@ -73,7 +73,7 @@ func TestGLMProvider_DisplayName(t *testing.T) {
 
 func TestGLMProvider_CreateModel(t *testing.T) {
 	provider := provider.NewGLMProvider("", "")
-	chatmodel, err := provider.CreateModel("glm-4.5", true, 200000)
+	chatmodel, err := provider.CreateModel("glm-4.5", "high", 200000)
 	if err != nil {
 		panic(err)
 	}
@@ -92,7 +92,7 @@ func TestMiniMaxProvider_DisplayName(t *testing.T) {
 
 func TestMiniMaxProvider_CreateModel(t *testing.T) {
 	provider := provider.NewMiniMaxProvider("", "")
-	chatmodel, err := provider.CreateModel("MiniMax-M2.5", true, 200000)
+	chatmodel, err := provider.CreateModel("MiniMax-M2.5", "high", 200000)
 	if err != nil {
 		panic(err)
 	}
@@ -109,7 +109,7 @@ func TestClaudeProvider_CreateModel(t *testing.T) {
 		"",
 		"https://api.minimaxi.com/anthropic",
 	)
-	chatmodel, err := provider.CreateModel("MiniMax-M2.5", true, 200000)
+	chatmodel, err := provider.CreateModel("MiniMax-M2.5", "high", 200000)
 	if err != nil {
 		panic(err)
 	}

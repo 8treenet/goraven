@@ -263,6 +263,8 @@ export interface SessionSimple {
 
 export interface SessionDetail extends SessionSimple {
   aiModelId: number
+  /** 最后一次对话的思考强度；为空/缺失表示功能上线前创建的历史会话未记录 */
+  reasoningEffort?: string
   contextTokens: number
   promptTokensCount: number
   completionTokensCount: number
@@ -298,6 +300,8 @@ export interface Message {
   created: string
 }
 
+export type ReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+
 export interface ChatRequest {
   sessionId?: string
   content: string
@@ -306,7 +310,7 @@ export interface ChatRequest {
   personaId?: number
   mcpIds: number[]
   skillIds: number[]
-  reasoning: number
+  reasoningEffort: ReasoningEffort
   project: string
   sharedProjectId?: number
 }
@@ -939,6 +943,8 @@ export interface AutomationTaskItem {
   project: string
   sharedProjectId: number
   aiModelId: number
+  /** 执行的思考强度（low/medium/high/xhigh/max）；历史任务未记录时后端回退 high */
+  reasoningEffort: ReasoningEffort
   personaId: number
   aiModelName: string
   personaName: string

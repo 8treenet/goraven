@@ -72,6 +72,7 @@ func TestCreateAutomationTaskHappyPath(t *testing.T) {
 		SharedProjectId: 2,
 		AIModelId:       5,
 		PersonaId:       7,
+		ReasoningEffort: "max",
 	}
 	tt := newTestTool(fake, staging)
 
@@ -101,6 +102,9 @@ func TestCreateAutomationTaskHappyPath(t *testing.T) {
 	if task.Project != "blog" || task.SharedProjectId != 2 || task.AIModelId != 5 || task.PersonaId != 7 {
 		t.Fatalf("暂存字段透传不正确: %+v", task)
 	}
+	if task.ReasoningEffort != "max" {
+		t.Fatalf("创建任务应继承会话思考强度 max，得到 %q", task.ReasoningEffort)
+	}
 	if task.IntervalMinutes != 30 || task.ExecType != po.AutomationExecTypeInterval {
 		t.Fatalf("执行参数透传不正确: %+v", task)
 	}
@@ -127,6 +131,10 @@ func TestCreateAutomationTaskEmptyStagingSerializedAsEmptyString(t *testing.T) {
 	}
 	if fake.captured == nil || fake.captured.McpIds != "" || fake.captured.SkillIds != "" {
 		t.Fatalf("空列表应序列化为空字符串以对齐 session 快照语义，得到 %+v", fake.captured)
+	}
+	// 会话未记录思考强度（空暂存）时回退 high，与此前执行写死档位一致
+	if fake.captured.ReasoningEffort != "high" {
+		t.Fatalf("空暂存思考强度应回退 high，得到 %q", fake.captured.ReasoningEffort)
 	}
 }
 

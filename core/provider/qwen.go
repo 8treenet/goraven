@@ -27,7 +27,7 @@ type QwenProvider struct {
 }
 
 // CreateModel
-func (provider *QwenProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *QwenProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	baseURL := provider.BaseURL
 	if baseURL == "" {
 		baseURL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
@@ -43,8 +43,9 @@ func (provider *QwenProvider) CreateModel(modelName string, reasoning bool, cont
 		HTTPClient: httpclient,
 	}
 
-	if reasoning {
-		config.EnableThinking = &reasoning
+	if effort != "" {
+		on := true
+		config.EnableThinking = &on
 	}
 
 	chatModel, err := qwen.NewChatModel(context.Background(), config)

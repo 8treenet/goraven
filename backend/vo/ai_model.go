@@ -45,7 +45,7 @@ type AdminCreateModelReq struct {
 	ExtraFields           string `json:"extraFields"`                             // 额外配置JSON，如 {"thinking":{"type":"enabled"}}
 	ProxyURL              string `json:"proxyUrl"`                                // 代理地址，非必填，填写后创建时测试连通性
 	ConversationHeaderKey string `json:"conversationHeaderKey"`                   // 会话归并 header 名，非必填，空则不注入
-	ContextLen            int    `json:"contextLen"`                              // 上下文长度KB，默认200
+	ContextLen            int    `json:"contextLen"`                              // 上下文长度KB，默认1000
 	IsDefault             uint8  `json:"isDefault"`                               // 是否默认模型: 0否 1是，设置1时自动取消其他默认
 	IsFlash               int    `json:"isFlash"`                                 // 是否 Flash 模型: 0否 1是，设置1时自动取消其他 Flash
 	Remark                string `json:"remark"`                                  // 备注

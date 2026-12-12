@@ -24,7 +24,32 @@ type ClaudeProvider struct {
 	proxyURL string
 }
 
-func (provider *ClaudeProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+// thinkingConfigForEffort 把 OpenAI 档位翻译为 Anthropic thinking 配置（budget 制）：
+// low..max 按梯度分配 budget_tokens，空值不下发。
+// 调用方在 enabled 时需将 MaxTokens 设为大于 budget（现统一 64000）。
+func thinkingConfigForEffort(effort ReasoningEffort) *anthropic.ThinkingConfigParamUnion {
+	switch effort {
+	case "":
+		return nil
+	}
+	budget, ok := map[ReasoningEffort]int64{
+		ReasoningEffortLow:    2048,
+		ReasoningEffortMedium: 8192,
+		ReasoningEffortHigh:   32000,
+		ReasoningEffortXHigh:  48000,
+		ReasoningEffortMax:    56000,
+	}[effort]
+	if !ok {
+		return nil
+	}
+	return &anthropic.ThinkingConfigParamUnion{
+		OfEnabled: &anthropic.ThinkingConfigEnabledParam{
+			BudgetTokens: budget,
+		},
+	}
+}
+
+func (provider *ClaudeProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	httpclient := util.GetGoRavenHTTPClient()
 	if provider.proxyURL != "" {
 		httpclient = util.GetProxyHTTPClient(provider.proxyURL)
@@ -34,12 +59,10 @@ func (provider *ClaudeProvider) CreateModel(modelName string, reasoning bool, co
 		Model:      modelName,
 		HTTPClient: httpclient,
 	}
-	if reasoning {
-		config.MaxTokens = 64000
-		config.ThinkingConfig = &anthropic.ThinkingConfigParamUnion{
-			OfEnabled: &anthropic.ThinkingConfigEnabledParam{
-				BudgetTokens: 32000,
-			},
+	if tc := thinkingConfigForEffort(effort); tc != nil {
+		config.ThinkingConfig = tc
+		if tc.OfEnabled != nil {
+			config.MaxTokens = 64000
 		}
 	}
 

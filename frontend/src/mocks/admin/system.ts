@@ -51,6 +51,17 @@ export const MOCK_SETTINGS: SettingGroupData[] = [
         inputType: 'switch',
         displayOrder: 1,
       },
+      {
+        key: 'tools.doc_parse_enabled',
+        value: 'true',
+        valueType: 'bool',
+        defaultValue: 'true',
+        displayName: '文档解析工具',
+        description:
+          '启用后，Agent 通过文档解析引擎读取 PDF、Word、Excel、PPT 等文档，并可将文档转为 Markdown 文件保存到工作区。关闭后不启用文档解析：PDF 改由模型直接分页看图理解，适合高精度视觉场景；其他文档由模型自行处理。',
+        inputType: 'switch',
+        displayOrder: 2,
+      },
     ],
   },
   {

@@ -8,6 +8,7 @@ import (
 	"goraven/util"
 	"net/url"
 
+	"github.com/8treenet/freedom"
 	"github.com/8treenet/freedom/infra/requests"
 	"github.com/cloudwego/eino-ext/components/model/openai"
 )
@@ -38,7 +39,8 @@ type OpenAICompatibleProvider struct {
 	proxyURL     string
 }
 
-func (provider *OpenAICompatibleProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *OpenAICompatibleProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
+	freedom.Logger().Debugf("CreateModel name:%v effort:%v", modelName, effort)
 	httpclient := util.GetGoRavenHTTPClient()
 	if provider.proxyURL != "" {
 		httpclient = util.GetProxyHTTPClient(provider.proxyURL)
@@ -50,8 +52,8 @@ func (provider *OpenAICompatibleProvider) CreateModel(modelName string, reasonin
 		HTTPClient: httpclient,
 	}
 
-	if reasoning {
-		config.ReasoningEffort = openai.ReasoningEffortLevelHigh
+	if effort != "" {
+		config.ReasoningEffort = openai.ReasoningEffortLevel(effort)
 	}
 
 	if len(provider.extraFields) > 0 {

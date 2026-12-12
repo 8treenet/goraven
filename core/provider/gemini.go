@@ -26,7 +26,7 @@ type GeminiProvider struct {
 	proxyURL string
 }
 
-func (provider *GeminiProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *GeminiProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	httpclient := util.GetGoRavenHTTPClient()
 	if provider.proxyURL != "" {
 		httpclient = util.GetProxyHTTPClient(provider.proxyURL)
@@ -45,10 +45,19 @@ func (provider *GeminiProvider) CreateModel(modelName string, reasoning bool, co
 		Model:  modelName,
 	}
 
-	if reasoning {
+	switch effort {
+	case "":
+	default:
+		level := genai.ThinkingLevelHigh
+		switch effort {
+		case ReasoningEffortLow:
+			level = genai.ThinkingLevelLow
+		case ReasoningEffortMedium:
+			level = genai.ThinkingLevelMedium
+		}
 		config.ThinkingConfig = &genai.ThinkingConfig{
 			IncludeThoughts: true,
-			ThinkingLevel:   genai.ThinkingLevelHigh,
+			ThinkingLevel:   level,
 		}
 	}
 

@@ -120,6 +120,24 @@ func (repo *AutomationTaskRepository) UpdateAIModelId(id int, userId string, aiM
 	return nil
 }
 
+// UpdateReasoningEffort 更新任务执行的思考强度，不触碰执行计划与 NextRunAt；
+// 任务不存在或已删除时报错（RowsAffected 为 0）
+func (repo *AutomationTaskRepository) UpdateReasoningEffort(id int, userId string, effort string) error {
+	result := repo.db().Model(&po.AutomationTask{}).
+		Where("id = ? AND user_id = ? AND deleted = 0", id, userId).
+		Updates(map[string]interface{}{
+			"reasoning_effort": effort,
+			"updated":          time.Now(),
+		})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("automation task %d not found", id)
+	}
+	return nil
+}
+
 // UpdateTask 全量更新任务业务字段（标题/需求/执行计划），next_run_at 随任务写入；
 // recomputeNext 为 true 时先依据任务当前计划字段重算 NextRunAt。
 // 任务不存在或已删除时报错（RowsAffected 为 0）。
@@ -141,6 +159,7 @@ func (repo *AutomationTaskRepository) UpdateTask(task *po.AutomationTask, recomp
 			"interval_minutes": task.IntervalMinutes,
 			"fixed_time":       task.FixedTime,
 			"weekday":          task.Weekday,
+			"reasoning_effort": task.ReasoningEffort,
 			"next_run_at":      task.NextRunAt,
 			"updated":          time.Now(),
 		})

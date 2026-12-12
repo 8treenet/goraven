@@ -149,7 +149,7 @@ func (main *MainAgent) NewRunner(ctx context.Context) (runner *MainRunner, e err
 		return nil, err
 	}
 
-	// 创建自动化任务工具：注入持久化仓储与会话暂存上下文（MCP/技能/项目/模型/角色）
+	// 创建自动化任务工具：注入持久化仓储与会话暂存上下文（MCP/技能/项目/模型/角色/思考强度）
 	if main.param.AutomationTaskRepo != nil && main.param.Session != nil {
 		staging := tools.AutomationStaging{
 			McpIds:          main.param.TaskMcpIds,
@@ -158,6 +158,7 @@ func (main *MainAgent) NewRunner(ctx context.Context) (runner *MainRunner, e err
 			SharedProjectId: main.param.Session.SharedProjectId,
 			AIModelId:       main.param.Session.AIModelId,
 			PersonaId:       main.param.Session.PersonaId,
+			ReasoningEffort: main.param.Session.ReasoningEffort,
 		}
 		autoTool, err := tools.NewAutomationTaskCreator(main.param.UserId(), staging, main.param.AutomationTaskRepo)
 		if err == nil {

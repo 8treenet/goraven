@@ -17,6 +17,7 @@ type Session struct {
 	ContextTokens         int       `gorm:"column:context_tokens"`                                                                        //当前上下文长度
 	Status                uint8     `gorm:"column:status"`                                                                                //会话状态 0正常 1进行中
 	AIModelId             int       `gorm:"index;column:ai_model_id"`                                                                     //使用模型的id
+	ReasoningEffort       string    `gorm:"column:reasoning_effort;type:varchar(16);default:''"`                                          //最后一次对话的思考强度（low/medium/high/xhigh/max），空表示未记录（功能上线前的历史会话）
 	LastChatTime          time.Time `gorm:"not null;column:last_chat_time"`                                                               //最后的聊天时间
 	PersonaId             int       `gorm:"column:persona_id;index;default:0"`                                                            //用户角色ID 0表示未选择
 	McpIds                string    `gorm:"column:mcp_ids;type:text"`                                                                     //MCP配置ID列表（JSON数组：[1,2,3]），仅无角色时手动选择；有角色时为空，读persona_tool表

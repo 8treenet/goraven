@@ -17,10 +17,10 @@ import (
 // getFakeRepo 提供单任务查询行为的存根
 type getFakeRepo struct {
 	fakeAutomationRepo
-	stored   *po.AutomationTask
-	gotId    int
-	gotUser  string
-	getErr   error
+	stored  *po.AutomationTask
+	gotId   int
+	gotUser string
+	getErr  error
 }
 
 func (f *getFakeRepo) GetTask(id int, userId string) (*po.AutomationTask, error) {
@@ -60,7 +60,8 @@ func TestGetAutomationTaskFullDetail(t *testing.T) {
 	repo := &getFakeRepo{stored: &po.AutomationTask{
 		Id: 7, Title: "整理下载目录", Requirement: "每天整理 downloads 目录并汇总到周报",
 		UserId: "user-001", ExecType: po.AutomationExecTypeDaily, FixedTime: "09:30",
-		NextRunAt: next, Created: created, Status: po.AutomationStatusEnabled,
+		ReasoningEffort: "xhigh",
+		NextRunAt:       next, Created: created, Status: po.AutomationStatusEnabled,
 	}}
 	tt := newGetTool(t, repo)
 
@@ -69,7 +70,7 @@ func TestGetAutomationTaskFullDetail(t *testing.T) {
 	for _, key := range []string{
 		`"task_id":7`, `"title":"整理下载目录"`,
 		`"requirement":"每天整理 downloads 目录并汇总到周报"`,
-		`"status":1`, `"exec_type":3`, `"fixed_time":"09:30"`,
+		`"status":1`, `"exec_type":3`, `"fixed_time":"09:30"`, `"reasoning_effort":"xhigh"`,
 		`"next_run_at":"2026-09-01 08:30"`, `"created":"2026-08-27 09:00"`,
 	} {
 		if !strings.Contains(raw, key) {
@@ -101,6 +102,10 @@ func TestGetAutomationTaskWeeklySundayKeepsZeroWeekday(t *testing.T) {
 	// 周日任务必须显式输出 "weekday":0（与"无 weekday"可区分），停用任务可查
 	if !strings.Contains(raw, `"weekday":0`) || !strings.Contains(raw, `"status":0`) {
 		t.Fatalf("周日停用任务应输出 weekday:0 与 status:0：%s", raw)
+	}
+	// 历史任务未记录思考强度时，查询回退展示 high（此前执行写死档位）
+	if !strings.Contains(raw, `"reasoning_effort":"high"`) {
+		t.Fatalf("空思考强度应回退 high：%s", raw)
 	}
 }
 

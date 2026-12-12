@@ -6,7 +6,6 @@ import (
 	"goraven/util"
 	"net/url"
 
-	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/cloudwego/eino-ext/components/model/claude"
 )
 
@@ -26,7 +25,7 @@ type MiniMaxProvider struct {
 }
 
 // CreateModel
-func (provider *MiniMaxProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *MiniMaxProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	baseURL := provider.BaseURL
 	if baseURL == "" {
 		baseURL = "https://api.minimaxi.com/anthropic"
@@ -41,12 +40,10 @@ func (provider *MiniMaxProvider) CreateModel(modelName string, reasoning bool, c
 		BaseURL:    &baseURL,
 		HTTPClient: httpclient,
 	}
-	if reasoning {
-		config.MaxTokens = 64000
-		config.ThinkingConfig = &anthropic.ThinkingConfigParamUnion{
-			OfEnabled: &anthropic.ThinkingConfigEnabledParam{
-				BudgetTokens: 32000,
-			},
+	if tc := thinkingConfigForEffort(effort); tc != nil {
+		config.ThinkingConfig = tc
+		if tc.OfEnabled != nil {
+			config.MaxTokens = 64000
 		}
 	}
 

@@ -12,6 +12,7 @@ import (
 	"goraven/backend/vo/errs"
 	"goraven/config"
 	"goraven/core/agent"
+	"goraven/core/provider"
 	"goraven/core/sandbox"
 	"goraven/core/tools"
 	"goraven/util"
@@ -112,12 +113,18 @@ func (service *ChatService) StartChat(
 	}
 
 	// 3. 创建聊天模型（同时返回模型元数据 po.AIModel，避免后续重复查询）
-	reasoning := req.Reasoning == 1
-	chatModel, aiModel, aiModelId, err := service.ModelRepo.CreateChatModelFromID(session.AIModelId, reasoning)
+	effort, err := provider.NormalizeReasoningEffort(req.ReasoningEffort)
+	if err != nil {
+		return nil, errs.NewFormatError("invalid reasoningEffort: %s", "reasoningEffort 不合法: %s", req.ReasoningEffort)
+	}
+	chatModel, aiModel, aiModelId, err := service.ModelRepo.CreateChatModelFromID(session.AIModelId, effort)
 	if err != nil {
 		return nil, err
 	}
 	session.AIModelId = aiModelId
+	// 思考强度随会话落库：StartChat 末尾的 SaveSession 会一并持久化，
+	// 重开/刷新历史会话时前端据此恢复，不再回退到默认 high
+	session.ReasoningEffort = string(effort)
 
 	// 4. 加载系统配置
 	sysCfg, err := service.SysSettingRepo.LoadConfig()
@@ -234,7 +241,7 @@ func (service *ChatService) StartChat(
 			}
 		}()
 
-		// 设置 Flash 模型（优先 isFlash=1 > 会话模型 > 默认模型，reasoning=false）
+		// 设置 Flash 模型（优先 isFlash=1 > 会话模型 > 默认模型，内部默认走 medium 档）
 		flashModel, cerr := service.ModelRepo.GetFlashChatModel(session.AIModelId)
 		if cerr != nil {
 			freedom.Logger().Warnf("GetFlashChatModel for flash: %v", cerr)
@@ -295,6 +302,7 @@ func (service *ChatService) StartChat(
 			Project:               session.Project,
 			TeamProject:           teamProjectInfo,
 			AIModelId:             session.AIModelId,
+			ReasoningEffort:       session.ReasoningEffort,
 			PromptTokensCount:     session.PromptTokensCount,
 			CompletionTokensCount: session.CompletionTokensCount,
 			PromptCachedTokens:    session.PromptCachedTokens,
@@ -857,6 +865,7 @@ func (service *ChatService) buildAutomationSession(task *po.AutomationTask) (
 		UserId:           task.UserId,
 		Title:            truncateRunes(task.Title, 30),
 		AIModelId:        task.AIModelId,
+		ReasoningEffort:  string(automationReasoningEffort(task.ReasoningEffort)),
 		LastChatTime:     time.Now(),
 		Project:          task.Project,
 		SharedProjectId:  task.SharedProjectId,
@@ -950,7 +959,8 @@ func (service *ChatService) AutomationTask(task *po.AutomationTask, startedAt ti
 	}
 
 	// 6. 创建聊天模型（AIModelId=0 走默认模型池）
-	chatModel, _, aiModelId, modelErr := service.ModelRepo.CreateChatModelFromID(session.AIModelId, false)
+	// 思考强度取任务存档档位（创建时继承会话档位、运行配置可改），未记录的历史任务回退 high
+	chatModel, _, aiModelId, modelErr := service.ModelRepo.CreateChatModelFromID(session.AIModelId, automationReasoningEffort(task.ReasoningEffort))
 	if modelErr != nil {
 		freedom.Logger().Errorf("AutomationTask %d create chat model err: %v", task.Id, modelErr)
 		return

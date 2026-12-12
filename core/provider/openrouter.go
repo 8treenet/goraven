@@ -25,7 +25,7 @@ type OpenrouterProvider struct {
 }
 
 // CreateModel
-func (provider *OpenrouterProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *OpenrouterProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	httpclient := util.GetGoRavenHTTPClient()
 	if provider.proxyURL != "" {
 		httpclient = util.GetProxyHTTPClient(provider.proxyURL)
@@ -35,9 +35,9 @@ func (provider *OpenrouterProvider) CreateModel(modelName string, reasoning bool
 		Model:      modelName,
 		HTTPClient: httpclient,
 	}
-	if reasoning {
+	if effort != "" {
 		config.Reasoning = &openrouter.Reasoning{
-			Effort: openrouter.EffortOfHigh,
+			Effort: openrouter.Effort(effort),
 		}
 	}
 

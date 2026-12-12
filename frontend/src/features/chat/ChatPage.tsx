@@ -5,7 +5,7 @@ import { cn, uuid } from '@/lib/utils'
 import { listMyProjects } from '@/api/my-projects'
 import { listTeamProjects } from '@/api/team-projects'
 import type { TeamProjectItem, MyProjectItem } from '@/api/types'
-import { useChatStore, stopPolling, type Model, type McpEndpoint, type Skill } from '@/stores/chat-store'
+import { useChatStore, stopPolling, getLastUsedReasoningEffort, type Model, type McpEndpoint, type Skill } from '@/stores/chat-store'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { ShareDialog } from './ShareDialog'
 import { MessageList } from './MessageList'
@@ -24,6 +24,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { useChunkUpload } from '@/hooks/useChunkUpload'
 import { useT } from '@/i18n'
 import { sessionsApi } from '@/api'
+import { ReasoningEffortPicker } from './ReasoningEffortPicker'
 import { PersonaInfoDialog } from './PersonaInfoDialog'
 import { ModelInfoDialog } from './ModelInfoDialog'
 
@@ -136,7 +137,7 @@ function NewChat() {
       messages: [],
       currentSessionId: null,
       input: '',
-      formThinking: true,
+      formReasoningEffort: getLastUsedReasoningEffort(),
       formAttachments: [],
       formPersonaId: null,
       formMcpIds: [],
@@ -812,8 +813,8 @@ function NewChatInput({
   isComposingRef: React.MutableRefObject<{ composing: boolean }>
 }) {
   const t = useT()
-  const thinking = useChatStore((s) => s.formThinking)
-  const setThinking = useChatStore((s) => s.setFormThinking)
+  const reasoningEffort = useChatStore((s) => s.formReasoningEffort)
+  const setReasoningEffort = useChatStore((s) => s.setFormReasoningEffort)
   const addFormAttachment = useChatStore((s) => s.addFormAttachment)
   const removeFormAttachment = useChatStore((s) => s.removeFormAttachment)
   const addFormRef = useChatStore((s) => s.addFormRef)
@@ -1147,19 +1148,11 @@ function NewChatInput({
             <TooltipContent className="max-w-56">{t('chat.selectFile')}</TooltipContent>
           </Tooltip>
 
-          <label className={cn(
-            'flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-text-2 transition-colors',
-            !generating && 'cursor-pointer hover:bg-bg-hover', thinking && 'text-text-1',
-          )}>
-            <span className={cn('relative inline-flex h-3.5 w-8 items-center rounded-full transition-colors',
-              thinking ? 'bg-amber' : 'bg-bg-hover')}>
-              <span className={cn('inline-block h-3 w-3 rounded-full transition-transform',
-                thinking ? 'bg-accent-foreground translate-x-5' : 'bg-text-muted')} />
-            </span>
-            <span className="hidden sm:inline">{t('chat.thinkingToggle')}</span>
-            <input type="checkbox" checked={thinking}
-              onChange={() => !generating && setThinking(!thinking)} className="sr-only" />
-          </label>
+          <ReasoningEffortPicker
+            value={reasoningEffort}
+            disabled={generating}
+            onChange={setReasoningEffort}
+          />
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -1391,8 +1384,8 @@ function ChatInput({
   isComposingRef: React.MutableRefObject<{ composing: boolean }>
 }) {
   const t = useT()
-  const thinking = useChatStore((s) => s.formThinking)
-  const setThinking = useChatStore((s) => s.setFormThinking)
+  const reasoningEffort = useChatStore((s) => s.formReasoningEffort)
+  const setReasoningEffort = useChatStore((s) => s.setFormReasoningEffort)
   const addFormAttachment = useChatStore((s) => s.addFormAttachment)
   const removeFormAttachment = useChatStore((s) => s.removeFormAttachment)
   const addFormRef = useChatStore((s) => s.addFormRef)
@@ -1480,7 +1473,7 @@ function ChatInput({
   return (
     <div className="shrink-0 px-6 pb-6 pt-3">
       <div className="mx-auto max-w-3xl">
-        <div className="overflow-hidden rounded-xl border border-border bg-bg-layer-1 shadow-soft transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+        <div className="rounded-xl border border-border bg-bg-layer-1 shadow-soft transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
           <FilePreviews files={files} onRemove={removeFile} />
           {formRefs.length > 0 && (
             <div className="flex flex-wrap gap-2 px-3 pt-3">
@@ -1515,7 +1508,7 @@ function ChatInput({
             onCompositionEnd={() => { isComposingRef.current.composing = false }}
             placeholder={isBackground ? t('chat.backgroundThinkingPlaceholder') : t('chat.inputPlaceholderSession')} disabled={isGenerating || isBackground || compressing} rows={1}
             className={cn(
-              'w-full resize-none overflow-y-auto border-0 bg-transparent px-4 pt-3.5 text-[15px] leading-7 text-text-1 placeholder:text-text-muted outline-none max-h-40 [scrollbar-width:thin] [scrollbar-color:var(--color-bg-layer-3)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-bg-layer-3 [&::-webkit-scrollbar-track]:bg-transparent',
+              'w-full resize-none overflow-y-auto rounded-t-lg border-0 bg-transparent px-4 pt-3.5 text-[15px] leading-7 text-text-1 placeholder:text-text-muted outline-none max-h-40 [scrollbar-width:thin] [scrollbar-color:var(--color-bg-layer-3)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-bg-layer-3 [&::-webkit-scrollbar-track]:bg-transparent',
               (isGenerating || isBackground || compressing) && 'opacity-50',
             )} />
 
@@ -1567,19 +1560,11 @@ function ChatInput({
                 <TooltipContent className="max-w-56">{t('chat.selectFile')}</TooltipContent>
               </Tooltip>
 
-              <label className={cn(
-                'flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-text-2 transition-colors',
-                !isGenerating && !isBackground && !compressing && 'cursor-pointer hover:bg-bg-hover', thinking && 'text-text-1',
-              )}>
-                <span className={cn('relative inline-flex h-3.5 w-8 items-center rounded-full transition-colors',
-                  thinking ? 'bg-amber' : 'bg-bg-hover')}>
-                  <span className={cn('inline-block h-3 w-3 rounded-full transition-transform',
-                    thinking ? 'bg-accent-foreground translate-x-5' : 'bg-text-muted')} />
-                </span>
-                <span className="hidden sm:inline">{t('chat.thinkingToggle')}</span>
-                <input type="checkbox" checked={thinking}
-                  onChange={() => !isGenerating && !isBackground && !compressing && setThinking(!thinking)} className="sr-only" />
-              </label>
+              <ReasoningEffortPicker
+                value={reasoningEffort}
+                disabled={isGenerating || isBackground || compressing}
+                onChange={setReasoningEffort}
+              />
             </div>
 
             <div className="flex items-center gap-3">

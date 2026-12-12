@@ -3,9 +3,10 @@ import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import { providersApi, personasApi, mcpApi, skillsApi, chatApi, sessionsApi } from '@/api'
 import { connectChatStream } from '@/api/sse'
-import type { ChatRequest, ChatResponse, SessionDetail, Message as ApiMessage, SharedProjectInfo } from '@/api/types'
+import type { ChatRequest, ChatResponse, ReasoningEffort, SessionDetail, Message as ApiMessage, SharedProjectInfo } from '@/api/types'
 import { uuid } from '@/lib/utils'
 import { useSidebarStore } from './sidebar-store'
+import { resolveStoredReasoningEffort } from './reasoning-effort'
 
 export type RoleType = 'user' | 'assistant'
 
@@ -153,6 +154,17 @@ function getLastUsedModelChoice(): string | null {
 
 function setLastUsedModelChoice(choice: number | 'default') {
   localStorage.setItem(LAST_USED_MODEL_KEY, choice === 'default' ? 'default' : String(choice))
+}
+
+const LAST_USED_REASONING_EFFORT_KEY = 'goraven.lastUsedReasoningEffort'
+
+// 上次新建会话发送成功的思考强度；无记录或值非法时回退 high
+export function getLastUsedReasoningEffort(): ReasoningEffort {
+  return resolveStoredReasoningEffort(localStorage.getItem(LAST_USED_REASONING_EFFORT_KEY))
+}
+
+function setLastUsedReasoningEffort(v: ReasoningEffort) {
+  localStorage.setItem(LAST_USED_REASONING_EFFORT_KEY, v)
 }
 
 function startPolling(
@@ -369,7 +381,7 @@ interface ChatState {
   formModelId: number
   formMcpIds: number[]
   formSkillIds: number[]
-  formThinking: boolean
+  formReasoningEffort: ReasoningEffort
   formProjectPath: string | null
   formSharedProjectId: number | null
   formAttachments: string[]
@@ -392,7 +404,7 @@ interface ChatState {
   setFormModelId: (id: number) => void
   toggleFormMcp: (id: number) => void
   toggleFormSkill: (id: number) => void
-  setFormThinking: (v: boolean) => void
+  setFormReasoningEffort: (v: ReasoningEffort) => void
   setFormProjectPath: (path: string | null) => void
   setFormSharedProjectId: (id: number | null) => void
   addFormAttachment: (uploadId: string) => void
@@ -428,7 +440,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   formModelId: 0,
   formMcpIds: [],
   formSkillIds: [],
-  formThinking: true,
+  formReasoningEffort: 'high',
   formProjectPath: null,
   formSharedProjectId: null,
   formAttachments: [],
@@ -490,7 +502,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
     }),
 
-  setFormThinking: (v) => set({ formThinking: v }),
+  setFormReasoningEffort: (v) => set({ formReasoningEffort: v }),
 
   setFormProjectPath: (path) => set({ formProjectPath: path, formSharedProjectId: null }),
 
@@ -639,7 +651,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       personaId: state.formPersonaId || undefined,
       mcpIds: state.formMcpIds,
       skillIds: state.formSkillIds,
-      reasoning: state.formThinking ? 1 : 0,
+      reasoningEffort: state.formReasoningEffort,
       project: state.formSharedProjectId ? '' : (state.formProjectPath || ''),
       sharedProjectId: state.formSharedProjectId || undefined,
     }
@@ -678,6 +690,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         const usedModelId = rsp.session?.aiModelId ?? state.formModelId
         if (usedModelId > 0) setLastUsedModelChoice(usedModelId)
       }
+      // 与模型选择一样：仅新建会话发送成功时记住本次档位，下次新建会话沿用
+      setLastUsedReasoningEffort(state.formReasoningEffort)
     }
 
 
@@ -826,6 +840,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         promptCachedTokens: detail.promptCachedTokens,
       }
 
+      const reasoningEffort = resolveStoredReasoningEffort(detail.reasoningEffort)
+
       console.warn(`[loadSession/${id}] Zustand set() — ${messages.length} messages ready`)
       set((s) => {
         const sessions = s.sessions.some((sess) => sess.id === id)
@@ -838,7 +854,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           messages,
           sessions,
           input: '',
-          formThinking: true,
+          formReasoningEffort: reasoningEffort,
           streamController: s.generatingSessionId === id ? s.streamController : null,
           formAttachments: [],
           formRefs: [],

@@ -29,7 +29,7 @@ type OllamaProvider struct {
 }
 
 // CreateModel
-func (provider *OllamaProvider) CreateModel(modelName string, reasoning bool, contextLen int) (iface.BaseChatModel, error) {
+func (provider *OllamaProvider) CreateModel(modelName string, effort ReasoningEffort, contextLen int) (iface.BaseChatModel, error) {
 	httpclient := util.GetGoRavenHTTPClient()
 	if provider.proxyURL != "" {
 		httpclient = util.GetProxyHTTPClient(provider.proxyURL)
@@ -40,10 +40,12 @@ func (provider *OllamaProvider) CreateModel(modelName string, reasoning bool, co
 		HTTPClient: httpclient,
 	}
 
-	if reasoning {
-		config.Thinking = &ollama.ThinkValue{
-			Value: true,
-		}
+	switch effort {
+	case "":
+	case ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh:
+		config.Thinking = &ollama.ThinkValue{Value: string(effort)}
+	default: // xhigh/max 按 ollama 支持的最高档处理
+		config.Thinking = &ollama.ThinkValue{Value: "high"}
 	}
 
 	chatModel, err := ollama.NewChatModel(context.Background(), config)

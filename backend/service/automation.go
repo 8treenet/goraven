@@ -10,6 +10,7 @@ import (
 	"goraven/backend/repository"
 	"goraven/backend/vo"
 	"goraven/backend/vo/errs"
+	"goraven/core/provider"
 	"goraven/util"
 
 	"github.com/8treenet/freedom"
@@ -40,6 +41,33 @@ type AutomationService struct {
 	TeamProjectRepo    *repository.TeamProjectRepository
 }
 
+// automationReasoningEffort 解析任务存档的思考强度：合法五档透传，
+// 空值/非法值（功能上线前的历史任务）回退 high——即此前执行时写死的档位，后台执行不因脏数据失败
+func automationReasoningEffort(stored string) provider.ReasoningEffort {
+	s := strings.TrimSpace(stored)
+	if s == "" {
+		return provider.ReasoningEffortHigh
+	}
+	effort, err := provider.NormalizeReasoningEffort(s)
+	if err != nil {
+		return provider.ReasoningEffortHigh
+	}
+	return effort
+}
+
+// parseTaskReasoningEffort 校验运行配置修改传入的思考强度：仅接受五档小写取值，空值与非法值报错
+func parseTaskReasoningEffort(input string) (provider.ReasoningEffort, error) {
+	s := strings.TrimSpace(input)
+	if s == "" {
+		return "", errs.ErrAutomationTaskReasoningEffortInvalid
+	}
+	effort, err := provider.NormalizeReasoningEffort(s)
+	if err != nil {
+		return "", errs.ErrAutomationTaskReasoningEffortInvalid
+	}
+	return effort, nil
+}
+
 // newItem 任务 PO 转列表条目 VO（不含 requirement 与展示名称）
 func newItem(task *po.AutomationTask) vo.AutomationTaskItem {
 	return vo.AutomationTaskItem{
@@ -56,6 +84,7 @@ func newItem(task *po.AutomationTask) vo.AutomationTaskItem {
 		Project:         task.Project,
 		SharedProjectId: task.SharedProjectId,
 		AIModelId:       task.AIModelId,
+		ReasoningEffort: string(automationReasoningEffort(task.ReasoningEffort)),
 		PersonaId:       task.PersonaId,
 		NextRunAt:       task.NextRunAt,
 		Status:          task.Status,
@@ -348,6 +377,26 @@ func (service *AutomationService) UpdateTaskModel(id int, userId string, req *vo
 		return nil
 	}
 	return service.AutomationTaskRepo.UpdateAIModelId(id, userId, req.AIModelId)
+}
+
+// UpdateTaskReasoningEffort 修改任务执行的思考强度，不重算 NextRunAt，仅影响之后的执行；
+// 思考强度不由角色决定，已选角色的任务同样可改，仅已完成任务不可改
+func (service *AutomationService) UpdateTaskReasoningEffort(id int, userId string, req *vo.AutomationTaskReasoningReq) error {
+	effort, err := parseTaskReasoningEffort(req.ReasoningEffort)
+	if err != nil {
+		return err
+	}
+	task, err := service.AutomationTaskRepo.GetTask(id, userId)
+	if err != nil {
+		return errs.ErrAutomationTaskNotFound
+	}
+	if task.Status == po.AutomationStatusDone {
+		return errs.ErrAutomationTaskReasoningEffortDone
+	}
+	if automationReasoningEffort(task.ReasoningEffort) == effort {
+		return nil
+	}
+	return service.AutomationTaskRepo.UpdateReasoningEffort(id, userId, string(effort))
 }
 
 // ExecuteTask 立即执行任务：复用调度器同一执行链路（静默后台执行、防重复推演、
