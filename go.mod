@@ -131,7 +131,7 @@ require (
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/nats-io/nats.go v1.51.0 // indirect
-	github.com/nats-io/nkeys v0.4.15 // indirect
+	github.com/nats-io/nkeys v0.4.16 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/nikolalohinski/gonja v1.5.3 // indirect
 	github.com/pb33f/ordered-map/v2 v2.3.1 // indirect
@@ -187,3 +187,9 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/ini.v1 v1.67.2 // indirect
 )
+
+replace github.com/go-jose/go-jose/v4 v4.1.5 => github.com/go-jose/go-jose/v4 v4.1.6
+
+replace github.com/modelcontextprotocol/go-sdk v1.3.1 => github.com/modelcontextprotocol/go-sdk v1.4.1
+
+replace github.com/nats-io/jwt v0.3.0 => github.com/nats-io/jwt/v2 v2.8.2
