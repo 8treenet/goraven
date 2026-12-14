@@ -587,6 +587,11 @@
 
 .goraven-markdown .table {
   width: 100%;
+  /* Fixed layout: column widths are decided up front instead of by the
+     widest cell seen so far. During streaming a new row can then only
+     grow its own row height — it cannot redistribute every column and
+     reflow all rows above it (the main source of table jitter). */
+  table-layout: fixed;
   margin: 0.75rem 0;
   border-collapse: collapse;
   font-size: 0.8125rem;
@@ -598,11 +603,13 @@
   padding: 0.5rem 0.75rem;
   color: var(--text-2);
   border-bottom: 1px solid var(--border-strong);
+  overflow-wrap: anywhere;
 }
 
 .goraven-markdown .table-cell {
   padding: 0.5rem 0.75rem;
   color: inherit;
+  overflow-wrap: anywhere;
 }
 
 .goraven-markdown .table-row:nth-child(even) {

@@ -182,6 +182,7 @@ const en = {
   'chat.compressTooltip': 'Compress conversation context, free up tokens',
   'chat.shareTooltip': 'Share',
   'chat.stopTooltip': 'Terminate assistant',
+  'chat.scrollToBottom': 'Back to latest',
   'chat.noModel': 'No model configured',
   'chat.noModelTitle': 'No Model Configured',
   'chat.noModelDesc': 'No models available. Please configure in admin panel:',

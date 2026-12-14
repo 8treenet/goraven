@@ -285,23 +285,6 @@ export const MOCK_SETTINGS: SettingGroupData[] = [
       },
     ],
   },
-  {
-    name: 'knowledge',
-    displayName: '知识库',
-    displayOrder: 5,
-    settings: [
-      {
-        key: 'knowledge.enable_ocr',
-        value: 'false',
-        valueType: 'bool',
-        defaultValue: 'false',
-        displayName: 'OCR 开关',
-        description: '是否启用 OCR 解析',
-        inputType: 'switch',
-        displayOrder: 1,
-      },
-    ],
-  },
 ]
 
 /** Live values store — seeded from MOCK_SETTINGS on first access */

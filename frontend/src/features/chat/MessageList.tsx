@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { memo, useState, useCallback } from 'react'
 import { Brain, ChevronRight, ChevronDown, Copy, Check, ThumbsUp, ThumbsDown, Loader2, Clock, Timer } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useChatStore, type Message, type RetryInfo, type ThinkingSegment } from '@/stores/chat-store'
@@ -40,7 +40,7 @@ function MessageList({ messages, isGenerating, isBackground, startTime }: { mess
   )
 }
 
-function MessageBlock({ message }: { message: Message }) {
+const MessageBlock = memo(function MessageBlock({ message }: { message: Message }) {
   if (message.role === 'user') {
     return <UserMessage content={message.content} />
   }
@@ -55,7 +55,7 @@ function MessageBlock({ message }: { message: Message }) {
     )
   }
   return null
-}
+})
 
 function UserMessage({ content }: { content: string }) {
   return (
@@ -69,7 +69,7 @@ function UserMessage({ content }: { content: string }) {
   )
 }
 
-function AssistantMessage({
+const AssistantMessage = memo(function AssistantMessage({
   content,
   thinkingSegments,
   retry,
@@ -124,7 +124,7 @@ function AssistantMessage({
           <div key={i} className="flex gap-3 pb-2.5">
             <div className="shrink-0 w-2.5" />
             <div className="flex-1 min-w-0">
-              <Markdown mode="static" className="text-[13px] leading-relaxed text-text-3">
+              <Markdown mode={isStreaming ? 'streaming' : 'static'} isAnimating={!!isStreaming} className="text-[13px] leading-relaxed text-text-3">
                 {seg.content}
               </Markdown>
             </div>
@@ -224,7 +224,8 @@ function AssistantMessage({
 
       {content && (
         <Markdown
-          mode="static"
+          mode={isStreaming ? 'streaming' : 'static'}
+          isAnimating={!!isStreaming}
           className="text-[15px] leading-7 text-text-1"
         >
           {content}
@@ -292,7 +293,7 @@ function AssistantMessage({
       )}
     </div>
   )
-}
+})
 
 function ToolCallItem({ toolCall }: { toolCall: { icon: string, displayName: string, action: string, duration?: number, success?: boolean } }) {
   const { icon, displayName, action, duration, success } = toolCall

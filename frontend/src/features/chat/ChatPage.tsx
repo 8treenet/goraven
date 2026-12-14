@@ -1,6 +1,7 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, type ReactNode } from 'react'
+import { useStickToBottom } from 'use-stick-to-bottom'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Share2, Shrink, Paperclip, ArrowUp, Square, Loader2, TriangleAlert, FolderGit2, FolderOpen, FolderClock, Menu, AtSign, X } from 'lucide-react'
+import { Share2, Shrink, Paperclip, ArrowUp, ChevronDown, Square, Loader2, TriangleAlert, FolderGit2, FolderOpen, FolderClock, Menu, AtSign, X } from 'lucide-react'
 import { cn, uuid } from '@/lib/utils'
 import { listMyProjects } from '@/api/my-projects'
 import { listTeamProjects } from '@/api/team-projects'
@@ -36,66 +37,37 @@ function formatTokenK(n: number) {
 
 import type { Persona } from '@/stores/chat-store'
 
-const SCROLL_THRESHOLD = 80
-
-function useAutoScroll(deps: unknown[], resetKey: string | null = null) {
-  const elRef = useRef<HTMLDivElement | null>(null)
-  const userScrolledUp = useRef(false)
-  const instanceId = useRef(Math.random().toString(36).slice(2, 7)).current
-
-  // Reset scroll flag on session switch so the first load auto-scrolls.
-  const prevKeyRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (resetKey !== null && resetKey !== prevKeyRef.current) {
-      console.warn(`[scroll/${instanceId}] resetKey changed: "${prevKeyRef.current}" → "${resetKey}" — resetting userScrolledUp to false`)
-      userScrolledUp.current = false
-    } else {
-      console.log(`[scroll/${instanceId}] resetKey effect: resetKey="${resetKey}" prevKey="${prevKeyRef.current}" — no reset`)
-    }
-    prevKeyRef.current = resetKey
-  })
-
-  // Callback ref — notified when scroll container mounts/unmounts.
-  // When it mounts (e.g. after loading → content), scroll to bottom immediately.
-  const ref = useCallback((el: HTMLDivElement | null) => {
-    elRef.current = el
-    const wasMounted = !!el
-    console.warn(`[scroll/${instanceId}] callback ref: el=${wasMounted ? `mounted (scrollHeight=${el?.scrollHeight})` : 'unmounted'}, userScrolledUp=${userScrolledUp.current}`)
-    if (el && !userScrolledUp.current) {
-      console.warn(`[scroll/${instanceId}] callback ref → scrollTo(instant, ${el.scrollHeight})`)
-      el.scrollTo({ top: el.scrollHeight, behavior: 'instant' as ScrollBehavior })
-    } else if (el && userScrolledUp.current) {
-      console.warn(`[scroll/${instanceId}] callback ref BLOCKED — userScrolledUp=true, NOT scrolling`)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetKey])
-
-  useEffect(() => {
-    const el = elRef.current
-    if (!el) return
-    const onScroll = () => {
-      const gap = el.scrollHeight - el.scrollTop - el.clientHeight
-      const scrolledUp = gap > SCROLL_THRESHOLD
-      if (userScrolledUp.current !== scrolledUp) {
-        console.log(`[scroll/${instanceId}] scroll handler: gap=${gap} → userScrolledUp=${scrolledUp}`)
-      }
-      userScrolledUp.current = scrolledUp
-    }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref])
-
-  useEffect(() => {
-    const el = elRef.current
-    console.log(`[scroll/${instanceId}] deps-scroll effect: el=${el ? `present (scrollHeight=${el.scrollHeight}, messages=${(deps[0] as []).length})` : 'null'}, userScrolledUp=${userScrolledUp.current}`)
-    if (!el || userScrolledUp.current) return
-    console.log(`[scroll/${instanceId}] deps-scroll → scrollTo(auto, ${el.scrollHeight})`)
-    el.scrollTo({ top: el.scrollHeight, behavior: 'auto' as ScrollBehavior })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
-
-  return ref
+/**
+ * Scroll area for the chat view, based on use-stick-to-bottom:
+ * ResizeObserver-driven velocity-spring follow while stuck to the bottom
+ * (`resize: 'smooth'`), instant placement on first layout
+ * (`initial: 'instant'`), and a "back to latest" button whenever the user
+ * has scrolled away. Remount via `key` (per session) to reset stick state.
+ */
+function StickScrollArea({ children, showButton = true }: { children: ReactNode; showButton?: boolean }) {
+  const { scrollRef, contentRef, isAtBottom, scrollToBottom } = useStickToBottom({ resize: 'smooth', initial: 'instant' })
+  const t = useT()
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div ref={scrollRef} className="h-full overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:var(--color-bg-layer-3)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-bg-layer-3 [&::-webkit-scrollbar-track]:bg-transparent">
+        <div ref={contentRef} className="flex min-h-full flex-col">
+          {children}
+        </div>
+      </div>
+      {showButton && !isAtBottom && (
+        <button
+          type="button"
+          data-testid="chat-scroll-to-bottom"
+          aria-label={t('chat.scrollToBottom')}
+          title={t('chat.scrollToBottom')}
+          onClick={() => { void scrollToBottom() }}
+          className="absolute bottom-3 right-[max(1.5rem,calc((100%_-_48rem)/2))] z-10 flex size-9 items-center justify-center rounded-full border border-border bg-bg-layer-2 text-text-2 shadow-pop transition-colors hover:bg-bg-layer-3 hover:text-text-1"
+        >
+          <ChevronDown className="size-4" />
+        </button>
+      )}
+    </div>
+  )
 }
 
 /* ============================================
@@ -119,16 +91,33 @@ export function Component() {
 function NewChat() {
   const navigate = useNavigate()
   const t = useT()
-  const {
-    personas, models, mcpEndpoints, skills,
-    formPersonaId, formModelId, formMcpIds, formSkillIds,
-    setFormPersonaId, setFormModelId, toggleFormMcp, toggleFormSkill,
-    messages, sendMessage, input, setInput,
-    streamingContent, streamingThinkingSegments,
-    loadModels, loadPersonas, loadMcpEndpoints, loadSkills,
-    formProjectPath, setFormProjectPath, formSharedProjectId,
-    setFormSharedProjectId, generatingSessionId, creatingSession, stopDisabled,
-  } = useChatStore()
+  const personas = useChatStore((s) => s.personas)
+  const models = useChatStore((s) => s.models)
+  const mcpEndpoints = useChatStore((s) => s.mcpEndpoints)
+  const skills = useChatStore((s) => s.skills)
+  const formPersonaId = useChatStore((s) => s.formPersonaId)
+  const formModelId = useChatStore((s) => s.formModelId)
+  const formMcpIds = useChatStore((s) => s.formMcpIds)
+  const formSkillIds = useChatStore((s) => s.formSkillIds)
+  const setFormPersonaId = useChatStore((s) => s.setFormPersonaId)
+  const setFormModelId = useChatStore((s) => s.setFormModelId)
+  const toggleFormMcp = useChatStore((s) => s.toggleFormMcp)
+  const toggleFormSkill = useChatStore((s) => s.toggleFormSkill)
+  const messages = useChatStore((s) => s.messages)
+  const sendMessage = useChatStore((s) => s.sendMessage)
+  const input = useChatStore((s) => s.input)
+  const setInput = useChatStore((s) => s.setInput)
+  const loadModels = useChatStore((s) => s.loadModels)
+  const loadPersonas = useChatStore((s) => s.loadPersonas)
+  const loadMcpEndpoints = useChatStore((s) => s.loadMcpEndpoints)
+  const loadSkills = useChatStore((s) => s.loadSkills)
+  const formProjectPath = useChatStore((s) => s.formProjectPath)
+  const setFormProjectPath = useChatStore((s) => s.setFormProjectPath)
+  const formSharedProjectId = useChatStore((s) => s.formSharedProjectId)
+  const setFormSharedProjectId = useChatStore((s) => s.setFormSharedProjectId)
+  const generatingSessionId = useChatStore((s) => s.generatingSessionId)
+  const creatingSession = useChatStore((s) => s.creatingSession)
+  const stopDisabled = useChatStore((s) => s.stopDisabled)
   const generating = generatingSessionId !== null || creatingSession
 
   useEffect(() => {
@@ -153,7 +142,6 @@ function NewChat() {
   }, [loadModels, loadPersonas, loadMcpEndpoints, loadSkills])
 
   const [plusOpen, setPlusOpen] = useState(false)
-  const scrollContainerRef = useAutoScroll([messages, streamingContent, streamingThinkingSegments])
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const plusRef = useRef<HTMLDivElement>(null)
   const isComposingRef = useRef({ composing: false })
@@ -190,9 +178,9 @@ function NewChat() {
         onModelChange={setFormModelId}
       />
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:var(--color-bg-layer-3)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-bg-layer-3 [&::-webkit-scrollbar-track]:bg-transparent">
+      <StickScrollArea showButton={chatting}>
         {!chatting ? (
-          <div className="flex h-full flex-col items-center justify-center px-4 pb-24">
+          <div className="flex flex-1 flex-col items-center justify-center px-4 pb-24">
             <div className="mb-8 flex w-full max-w-[720px] flex-col items-center gap-3">
               <Logo size={48} />
               <div className="text-center">
@@ -228,7 +216,7 @@ function NewChat() {
         <MessageList messages={messages} isGenerating={generating} isBackground={false} />
         )}
         <div ref={messagesEndRef} />
-      </div>
+      </StickScrollArea>
 
       {chatting && (
         <ChatInput
@@ -250,11 +238,20 @@ function NewChat() {
    ============================================ */
 
 function SessionChat({ sessionId }: { sessionId: string }) {
-  const { sessions, loadSession, messages, compressing, compressSession,
-    streamingContent, streamingThinkingSegments,
-    models, loadModels, sessionDetail, stopGeneration, input, setInput,
-    generatingSessionId, sendMessage, stopDisabled,
-  } = useChatStore()
+  const sessions = useChatStore((s) => s.sessions)
+  const loadSession = useChatStore((s) => s.loadSession)
+  const messages = useChatStore((s) => s.messages)
+  const compressing = useChatStore((s) => s.compressing)
+  const compressSession = useChatStore((s) => s.compressSession)
+  const models = useChatStore((s) => s.models)
+  const loadModels = useChatStore((s) => s.loadModels)
+  const sessionDetail = useChatStore((s) => s.sessionDetail)
+  const stopGeneration = useChatStore((s) => s.stopGeneration)
+  const input = useChatStore((s) => s.input)
+  const setInput = useChatStore((s) => s.setInput)
+  const generatingSessionId = useChatStore((s) => s.generatingSessionId)
+  const sendMessage = useChatStore((s) => s.sendMessage)
+  const stopDisabled = useChatStore((s) => s.stopDisabled)
   const t = useT()
   const session = sessions.find(s => s.id === sessionId)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -313,7 +310,6 @@ function SessionChat({ sessionId }: { sessionId: string }) {
     }
   }, [sessionId])
 
-  const scrollContainerRef = useAutoScroll([messages, streamingContent, streamingThinkingSegments], sessionId)
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim()
@@ -369,10 +365,10 @@ function SessionChat({ sessionId }: { sessionId: string }) {
         sessionId={sessionId}
       />
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:var(--color-bg-layer-3)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-bg-layer-3 [&::-webkit-scrollbar-track]:bg-transparent">
+      <StickScrollArea key={sessionId}>
         <MessageList messages={messages} isGenerating={isGenerating} isBackground={isBackground} startTime={session.lastChatTime} />
         <div ref={messagesEndRef} />
-      </div>
+      </StickScrollArea>
 
       <ChatInput
         value={input}

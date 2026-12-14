@@ -5,6 +5,7 @@ import { providersApi, personasApi, mcpApi, skillsApi, chatApi, sessionsApi } fr
 import { connectChatStream } from '@/api/sse'
 import type { ChatRequest, ChatResponse, ReasoningEffort, SessionDetail, Message as ApiMessage, SharedProjectInfo } from '@/api/types'
 import { uuid } from '@/lib/utils'
+import { createStreamBatcher, type StreamBatcher } from '@/lib/stream-batch'
 import { useSidebarStore } from './sidebar-store'
 import { resolveStoredReasoningEffort } from './reasoning-effort'
 
@@ -217,6 +218,8 @@ export function stopPolling(sessionId: string) {
   }
 }
 
+let activeStreamBatcher: StreamBatcher | null = null
+
 /** Shared SSE handler factory to eliminate duplication between sendMessage and recovery flow. */
 function createStreamHandlers(
   sessionId: string,
@@ -224,30 +227,51 @@ function createStreamHandlers(
   get: () => ChatState,
   isNewSession = false,
 ) {
+  const applyReasoning = (chunk: string) => {
+    set((s) => {
+      // 收到实际内容，retry 已过期，清掉
+      const segs = s.streamingThinkingSegments.filter((seg) => seg.type !== 'retry')
+      const last = segs[segs.length - 1]
+      if (last && last.type === 'reasoning') {
+        segs[segs.length - 1] = { ...last, content: last.content + chunk }
+      } else {
+        segs.push({ type: 'reasoning', content: chunk })
+      }
+      return { streamingThinkingSegments: segs, streamingRetry: null }
+    })
+  }
+  const applyContent = (chunk: string) => {
+    set((s) => ({
+      streamingContent: s.streamingContent + chunk,
+      // 收到实际内容，retry 已过期，清掉
+      streamingThinkingSegments: s.streamingThinkingSegments.some((seg) => seg.type === 'retry')
+        ? s.streamingThinkingSegments.filter((seg) => seg.type !== 'retry') : s.streamingThinkingSegments,
+      streamingRetry: null,
+    }))
+  }
+  // SSE chunks arrive per token; coalesce them (~20 flushes/s) so the tree
+  // re-renders far less often. Guarded paths below flush before persisting
+  // (onEnd/stopGeneration) and dispose on error/background so a pending
+  // timer can never resurrect streaming state for a dead stream.
+  const batcher = createStreamBatcher({
+    onChunk: (kind, text) => {
+      if (kind === 'reasoning') applyReasoning(text)
+      else applyContent(text)
+    },
+  })
+  activeStreamBatcher = batcher
+  const releaseBatcher = () => {
+    if (activeStreamBatcher === batcher) activeStreamBatcher = null
+  }
   return {
     onReasoning(chunk: string) {
-      set((s) => {
-        // 收到实际内容，retry 已过期，清掉
-        const segs = s.streamingThinkingSegments.filter((seg) => seg.type !== 'retry')
-        const last = segs[segs.length - 1]
-        if (last && last.type === 'reasoning') {
-          segs[segs.length - 1] = { ...last, content: last.content + chunk }
-        } else {
-          segs.push({ type: 'reasoning', content: chunk })
-        }
-        return { streamingThinkingSegments: segs, streamingRetry: null }
-      })
+      batcher.push('reasoning', chunk)
     },
     onContent(chunk: string) {
-      set((s) => ({
-        streamingContent: s.streamingContent + chunk,
-        // 收到实际内容，retry 已过期，清掉
-        streamingThinkingSegments: s.streamingThinkingSegments.some((seg) => seg.type === 'retry')
-          ? s.streamingThinkingSegments.filter((seg) => seg.type !== 'retry') : s.streamingThinkingSegments,
-        streamingRetry: null,
-      }))
+      batcher.push('content', chunk)
     },
     onTool(name: string, displayName: string, icon: string, action: string) {
+      batcher.flush()
       set((s) => ({
         // 收到实际内容，retry 已过期，清掉
         streamingThinkingSegments: [
@@ -264,6 +288,7 @@ function createStreamHandlers(
       }))
     },
     onRetry(attempt: number, maxRetries: number, error: string) {
+      batcher.flush()
       set((s) => ({
         streamingThinkingSegments: [...s.streamingThinkingSegments, {
           type: 'retry' as const,
@@ -283,6 +308,9 @@ function createStreamHandlers(
       }))
     },
     onEnd() {
+      batcher.flush()
+      batcher.dispose()
+      releaseBatcher()
       clearTimeout(backgroundTimeouts.get(sessionId))
       backgroundTimeouts.delete(sessionId)
       stopPolling(sessionId)
@@ -333,6 +361,8 @@ function createStreamHandlers(
       }
     },
     onError() {
+      batcher.dispose()
+      releaseBatcher()
       clearTimeout(backgroundTimeouts.get(sessionId))
       backgroundTimeouts.delete(sessionId)
       const state = get()
@@ -613,6 +643,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     // Abort any existing stream before starting a new one
     if (state.streamController) {
+      activeStreamBatcher?.dispose()
+      activeStreamBatcher = null
       state.streamController.abort()
       // Clear background timeout for the generating session
       const genId = state.generatingSessionId
@@ -785,6 +817,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const s = get()
       // Only transition if still actively generating for this session
       if (s.generatingSessionId !== sessionId) return
+      activeStreamBatcher?.dispose()
+      activeStreamBatcher = null
       set({
         generatingSessionId: null,
         streamController: null,
@@ -872,6 +906,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   stopGeneration: () => {
+    // Flush buffered SSE chunks first so the partial message persisted
+    // below does not lose its tail, then stop the batcher for good.
+    activeStreamBatcher?.flush()
+    activeStreamBatcher?.dispose()
+    activeStreamBatcher = null
     const state = get()
     const controller = state.streamController
 
@@ -1097,6 +1136,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   backgroundActiveSession: (except) => {
     const genId = get().generatingSessionId
     if (!genId || genId === except) return
+    activeStreamBatcher?.dispose()
+    activeStreamBatcher = null
     clearTimeout(backgroundTimeouts.get(genId))
     backgroundTimeouts.delete(genId)
     get().streamController?.abort()

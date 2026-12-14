@@ -182,6 +182,7 @@ const zh = {
   'chat.compressTooltip': '压缩对话上下文，释放 Token 空间',
   'chat.shareTooltip': '分享',
   'chat.stopTooltip': '终止助手运行',
+  'chat.scrollToBottom': '回到最新',
   'chat.noModel': '未配置模型',
   'chat.noModelTitle': '未配置模型',
   'chat.noModelDesc': '当前没有可用模型，请在管理界面中配置：',

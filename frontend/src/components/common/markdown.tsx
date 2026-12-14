@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Streamdown, type StreamdownProps } from 'streamdown'
 import { code } from '@streamdown/code'
 import { cn } from '@/lib/utils'
@@ -12,6 +13,14 @@ const SHIKI_JS_ENGINE_SUPPORTED = (() => {
     return false
   }
 })()
+
+// Hoisted to module scope: fresh object/array literals per render would
+// defeat Streamdown's internal memo (it compares plugins/shikiTheme/mermaid
+// by reference), forcing every completed block to re-parse on each chunk.
+const STREAMDOWN_PLUGINS = (SHIKI_JS_ENGINE_SUPPORTED ? { code } : undefined) as StreamdownProps['plugins']
+const STREAMDOWN_SHIKI_THEME = ['github-light', 'github-dark'] as StreamdownProps['shikiTheme']
+const STREAMDOWN_MERMAID = {} as StreamdownProps['mermaid']
+const STREAMDOWN_CONTROLS = false as StreamdownProps['controls']
 
 interface MarkdownProps {
   children: string
@@ -89,7 +98,7 @@ function renderStreamdown(
   return <Streamdown key={key} className={cn('goraven-markdown', className)} {...rest} />
 }
 
-export function Markdown({
+export const Markdown = memo(function Markdown({
   children,
   mode = 'streaming',
   isAnimating = false,
@@ -111,10 +120,10 @@ export function Markdown({
   const base = {
     mode,
     isAnimating,
-    plugins: (SHIKI_JS_ENGINE_SUPPORTED ? { code } : undefined) as StreamdownProps['plugins'],
-    shikiTheme: ['github-light', 'github-dark'] as StreamdownProps['shikiTheme'],
-    controls: false as StreamdownProps['controls'],
-    mermaid: {} as StreamdownProps['mermaid'],
+    plugins: STREAMDOWN_PLUGINS,
+    shikiTheme: STREAMDOWN_SHIKI_THEME,
+    controls: STREAMDOWN_CONTROLS,
+    mermaid: STREAMDOWN_MERMAID,
     components,
     className,
   }
@@ -149,4 +158,4 @@ export function Markdown({
       })}
     </div>
   )
-}
+})
