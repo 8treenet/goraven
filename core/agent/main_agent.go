@@ -46,6 +46,7 @@ func NewMainAgent(param AgentParam) (*MainAgent, error) {
 	freedom.Logger().Debugf("Instruction: \n%s\n", getMainInstructionPrompt(param))
 	//fmt.Println(getMainInstructionPrompt(param))
 	baseAgent := NewBaseAgent(mainAgentName, getMainInstructionPrompt(param), getMainAgentDescription(), param.ChatModel, param.SysCfg, box)
+	baseAgent.SetProjectDir(param.ProjectDirectory())
 
 	baseAgent.Plugins = plugin.CreatePlugins()
 	baseAgent.Plugins.FireAgentBeforeCreate(&plugin.AgentCreateContext{

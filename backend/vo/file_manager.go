@@ -4,9 +4,10 @@ import "time"
 
 // FileManagerListReq 文件列表请求
 type FileManagerListReq struct {
-	Dir   string `url:"dir"`   // 目录路径，为空时列出根目录
-	Sort  string `url:"sort"`  // 排序字段：name/size/time，默认 name
-	Order string `url:"order"` // 升降序：asc/desc，默认 asc
+	Dir        string `url:"dir"`        // 目录路径，为空时列出根目录
+	Sort       string `url:"sort"`       // 排序字段：name/size/time，默认 name
+	Order      string `url:"order"`      // 升降序：asc/desc，默认 asc
+	ShowHidden bool   `url:"showHidden"` // 是否显示以 "." 开头的隐藏文件/目录，默认 false
 }
 
 // FileManagerListItem 文件列表项

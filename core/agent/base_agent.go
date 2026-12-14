@@ -61,6 +61,7 @@ type BaseAgent struct {
 	mcpFilter           iface.MCPFilter
 	systemSkillProvider iface.SystemSkillProvider
 	validateCommandFunc func(string) error
+	projectDir          string
 	Plugins             *plugin.Plugins
 }
 
@@ -77,6 +78,12 @@ func (base *BaseAgent) SetMCPFilter(filter iface.MCPFilter) {
 // SetSystemSkillProvider 设置系统技能提供者
 func (base *BaseAgent) SetSystemSkillProvider(provider iface.SystemSkillProvider) {
 	base.systemSkillProvider = provider
+}
+
+// SetProjectDir 设置当前项目目录，用于加载项目级 .agents 下的 AGENTS.md 与 skills。
+// 未选择项目时传入空字符串，不启用项目级资源。
+func (base *BaseAgent) SetProjectDir(dir string) {
+	base.projectDir = dir
 }
 
 // SetValidateCommand 设置安全审核函数
@@ -301,6 +308,15 @@ func (base *BaseAgent) RegisterLocalFileSystem() (err error) {
 		return
 	}
 
+	// 项目级 .agents/AGENTS.md：仅在选择项目且文件存在时注入为临时上下文
+	if base.projectDir != "" && hasProjectAgentsMD(base.projectDir) {
+		projectAgentsMD, e := newProjectAgentsMDMiddleware(context.Background(), backend, base.projectDir)
+		if e != nil {
+			return e
+		}
+		base.conf.Handlers = append(base.conf.Handlers, projectAgentsMD)
+	}
+
 	shellTimeout := time.Duration(base.sysCfg.ShellTimeoutMinutes) * time.Minute
 	if base.conf.Name == systemAgentName {
 		shellTimeout = 10 * time.Minute
@@ -353,6 +369,15 @@ func (base *BaseAgent) RegisterLocalFileSystem() (err error) {
 		BaseDir: base.sandbox.GetWorkspace() + "/skills",
 	}
 
+	// 项目级技能：仅在选择项目且 .agents/skills 存在时加载，不受用户技能勾选过滤
+	var projectSkillCfg *middleware.SkillBackendConfig
+	if base.projectDir != "" && hasProjectSkillsDir(base.projectDir) {
+		projectSkillCfg = &middleware.SkillBackendConfig{
+			Backend: backend,
+			BaseDir: projectSkillsPath(base.projectDir),
+		}
+	}
+
 	var skillBackend skill.Backend
 	var skillErr error
 	if base.systemSkillProvider != nil {
@@ -367,9 +392,9 @@ func (base *BaseAgent) RegisterLocalFileSystem() (err error) {
 			err = e
 			return
 		}
-		skillBackend, skillErr = middleware.NewCombinedSkillBackendWithSystemBackend(context.Background(), userSkillCfg, sysBackend, base.skillAccessor)
+		skillBackend, skillErr = middleware.NewCombinedSkillBackendWithSystemBackend(context.Background(), userSkillCfg, projectSkillCfg, sysBackend, base.skillAccessor)
 	} else {
-		skillBackend, skillErr = middleware.NewCombinedSkillBackend(context.Background(), userSkillCfg, nil, base.skillAccessor)
+		skillBackend, skillErr = middleware.NewCombinedSkillBackend(context.Background(), userSkillCfg, projectSkillCfg, nil, base.skillAccessor)
 	}
 	if skillErr != nil {
 		err = skillErr

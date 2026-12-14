@@ -66,10 +66,11 @@ func (service *FileManagerService) userWorkspace() string {
 // 这些接口面向当前登录用户的用户空间根目录（userWorkspace），
 // 复用 core/fs.Root 的根目录操作，仅补充用户空间根目录特有的保护规则。
 
-// listRootDir 列出根目录内指定目录的条目并组装为响应（目录恒在文件前，隐藏点号条目）。
+// listRootDir 列出根目录内指定目录的条目并组装为响应（目录恒在文件前）。
+// 默认隐藏点号开头的条目，showHidden 为 true 时随列表返回，由调用方（前端开关）控制显隐。
 // userSpace 表示根目录为用户空间根目录：额外应用两条规则——
 // 隐藏系统管理的 skills 目录，并把系统初始化条目标记为 IsDefault（前端据此显示锁图标并禁用删除）。
-func listRootDir(rt *fs.Root, dir, sortBy, order string, userSpace bool) (*vo.FileManagerListRsp, error) {
+func listRootDir(rt *fs.Root, dir, sortBy, order string, userSpace, showHidden bool) (*vo.FileManagerListRsp, error) {
 	if dir == "/" {
 		dir = ""
 	}
@@ -91,7 +92,7 @@ func listRootDir(rt *fs.Root, dir, sortBy, order string, userSpace bool) (*vo.Fi
 	isRoot := dir == ""
 	listItems := make([]vo.FileManagerListItem, 0, len(items))
 	for _, fi := range items {
-		if strings.HasPrefix(fi.Name, ".") {
+		if !showHidden && strings.HasPrefix(fi.Name, ".") {
 			continue
 		}
 		// 根目录下隐藏 skills 目录（技能通过数据库管理，禁止文件操作）
@@ -117,7 +118,7 @@ func (service *FileManagerService) List(userID string, req *vo.FileManagerListRe
 	if err != nil {
 		return nil, err
 	}
-	return listRootDir(rt, req.Dir, req.Sort, req.Order, true)
+	return listRootDir(rt, req.Dir, req.Sort, req.Order, true, req.ShowHidden)
 }
 
 // Upload 将 HFS 分片上传合并后的文件移入用户空间指定目录。
@@ -231,7 +232,7 @@ func (service *FileManagerService) ListRoot(root string, req *vo.FileManagerList
 	if err != nil {
 		return nil, err
 	}
-	return listRootDir(rt, req.Dir, req.Sort, req.Order, false)
+	return listRootDir(rt, req.Dir, req.Sort, req.Order, false, req.ShowHidden)
 }
 
 // UploadRoot 将 HFS 分片上传合并后的文件移入指定根目录。

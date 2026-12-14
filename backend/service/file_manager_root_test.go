@@ -23,11 +23,17 @@ func TestFileManagerRootOps(t *testing.T) {
 		if err := service.MkdirRoot(root, &vo.FileManagerMkdirReq{Path: "nested/dir"}); err != nil {
 			t.Fatalf("MkdirRoot() error = %v", err)
 		}
+		if err := os.Mkdir(filepath.Join(root, ".hidden-dir"), 0755); err != nil {
+			t.Fatalf("create hidden dir: %v", err)
+		}
 		if err := os.WriteFile(filepath.Join(root, "file.txt"), []byte("file"), 0644); err != nil {
 			t.Fatalf("write file: %v", err)
 		}
 		if err := os.WriteFile(filepath.Join(root, ".hidden"), []byte("hidden"), 0644); err != nil {
 			t.Fatalf("write hidden file: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(root, "nested", ".keep"), []byte("keep"), 0644); err != nil {
+			t.Fatalf("write nested hidden file: %v", err)
 		}
 
 		response, err := service.ListRoot(root, &vo.FileManagerListReq{})
@@ -45,6 +51,37 @@ func TestFileManagerRootOps(t *testing.T) {
 		}
 		if response.Items[1].Name != "file.txt" || response.Items[1].Path != filepath.Join(root, "file.txt") {
 			t.Errorf("file item = %#v", response.Items[1])
+		}
+
+		// ShowHidden 放行点号条目：隐藏目录与隐藏文件都会返回。
+		response, err = service.ListRoot(root, &vo.FileManagerListReq{ShowHidden: true})
+		if err != nil {
+			t.Fatalf("ListRoot(showHidden) error = %v", err)
+		}
+		wantNames := []string{".hidden-dir", "nested", ".hidden", "file.txt"}
+		if len(response.Items) != len(wantNames) {
+			t.Fatalf("ListRoot(showHidden) returned %d items, want %d: %#v", len(response.Items), len(wantNames), response.Items)
+		}
+		for i, want := range wantNames {
+			if response.Items[i].Name != want {
+				t.Errorf("ListRoot(showHidden) item[%d] = %q, want %q", i, response.Items[i].Name, want)
+			}
+		}
+
+		// 子目录同样遵循开关：默认隐藏，ShowHidden 时返回。
+		nested, err := service.ListRoot(root, &vo.FileManagerListReq{Dir: "nested"})
+		if err != nil {
+			t.Fatalf("ListRoot(nested) error = %v", err)
+		}
+		if len(nested.Items) != 1 || nested.Items[0].Name != "dir" {
+			t.Fatalf("ListRoot(nested) = %#v, want only dir", nested.Items)
+		}
+		nested, err = service.ListRoot(root, &vo.FileManagerListReq{Dir: "nested", ShowHidden: true})
+		if err != nil {
+			t.Fatalf("ListRoot(nested, showHidden) error = %v", err)
+		}
+		if len(nested.Items) != 2 || nested.Items[1].Name != ".keep" {
+			t.Fatalf("ListRoot(nested, showHidden) = %#v, want dir and .keep", nested.Items)
 		}
 	})
 

@@ -4,7 +4,9 @@ import (
 	"errors"
 	"goraven/backend/po"
 	"goraven/backend/repository"
+	"goraven/core/fs"
 	"goraven/core/iface"
+	"path/filepath"
 )
 
 type AgentParam struct {
@@ -39,6 +41,22 @@ func (p *AgentParam) SessionId() string {
 		return ""
 	}
 	return p.Session.SessionId
+}
+
+// ProjectDirectory 返回当前项目的物理目录。
+// 个人项目位于 <userSpace>/projects/<project>，团队项目位于 <ProjectWorkspace>/<project>。
+// 未选择项目、项目名非法或尚未初始化用户空间时返回空字符串。
+func (p *AgentParam) ProjectDirectory() string {
+	if p == nil || p.Project == "" || fs.ValidateDirName(p.Project) != nil {
+		return ""
+	}
+	if p.ProjectWorkspace != "" {
+		return filepath.Join(p.ProjectWorkspace, p.Project)
+	}
+	if p.userSpace == "" {
+		return ""
+	}
+	return filepath.Join(p.userSpace, "projects", p.Project)
 }
 
 func (p *AgentParam) Validate() error {
