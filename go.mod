@@ -8,15 +8,15 @@ require (
 	github.com/JohannesKaufmann/html-to-markdown/v2 v2.5.2
 	github.com/anthropics/anthropic-sdk-go v1.56.0
 	github.com/bytedance/sonic v1.15.0
-	github.com/cloudwego/eino v0.9.12
+	github.com/cloudwego/eino v0.9.24
 	github.com/cloudwego/eino-ext/adk/backend/local v0.2.6
-	github.com/cloudwego/eino-ext/components/model/claude v0.1.24
-	github.com/cloudwego/eino-ext/components/model/gemini v0.1.33
+	github.com/cloudwego/eino-ext/components/model/claude v0.1.26
+	github.com/cloudwego/eino-ext/components/model/gemini v0.1.37
 	github.com/cloudwego/eino-ext/components/model/ollama v0.1.9
 	github.com/cloudwego/eino-ext/components/model/openai v0.1.13
 	github.com/cloudwego/eino-ext/components/model/openrouter v0.1.10
 	github.com/cloudwego/eino-ext/components/model/qwen v0.1.9
-	github.com/cloudwego/eino-ext/components/tool/mcp v0.0.8
+	github.com/cloudwego/eino-ext/components/tool/mcp v0.0.9
 	github.com/eino-contrib/jsonschema v1.0.3
 	github.com/google/uuid v1.6.0
 	github.com/mark3labs/mcp-go v1.9.0
@@ -27,7 +27,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/wk8/go-ordered-map/v2 v2.1.8
 	golang.org/x/image v0.45.0
-	google.golang.org/genai v1.40.0
+	google.golang.org/genai v1.70.0
 	gopkg.in/go-playground/validator.v9 v9.31.0
 	gopkg.in/yaml.v3 v3.0.1
 	gorm.io/driver/mysql v1.6.0
