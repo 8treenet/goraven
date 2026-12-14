@@ -6,8 +6,11 @@ docling>=2.115.0
 
 # OpenCV 4.13+ Linux wheels link against X11/XCB libs (libxcb.so.1),
 # breaking headless Docker containers; pin below 4.13.
-# rapidocr (pulled by docling) requires opencv-python, so pin that variant.
-opencv-python<4.13
+# Use the headless variant: docling's TableFormer (docling-ibm-models) and
+# rapidocr import cv2, but the plain opencv-python wheel links desktop GUI
+# libs (libGL.so.1) that slim containers don't have. The headless wheel
+# bundles everything else and needs no system GUI libraries.
+opencv-python-headless<4.13
 
 # GPU acceleration (optional - auto-detected by docling)
 # torch>=2.0  # Uncomment if GPU acceleration needed

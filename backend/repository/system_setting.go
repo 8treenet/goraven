@@ -60,7 +60,6 @@ func (repo *SystemSettingRepository) LoadConfig() (*SystemConfig, error) {
 		PruningTailTruncateLength:  getInt(m, "agent.pruning_tail_truncate_length", 1000),
 		LLMRequestDelayMs:          getInt(m, "agent.llm_request_delay_ms", 500),
 		FileLinkExpiresHours:       getInt(m, "sharing.file_expires_hours", 72),
-		KnowledgeEnableOCR:         getBool(m, "knowledge.enable_ocr", false),
 		WebFetchEnabled:            getBool(m, "tools.webfetch_enabled", true),
 		DocParseEnabled:            getBool(m, "tools.doc_parse_enabled", true),
 		ShellTimeoutMinutes:        getInt(m, "tools.shell_timeout_minutes", 5),

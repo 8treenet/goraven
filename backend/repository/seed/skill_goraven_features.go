@@ -229,7 +229,7 @@ MCP（Model Context Protocol）允许连接外部服务扩展你的工具能力�
 - **迭代与超时**：最大迭代步数、单次查询超时。
 - **上下文管理**：压缩触发阈值与保留轮数、裁剪 token 阈值与工具结果截断长度。
 - **请求策略**：LLM 请求间隔、失败重试次数、限流等待与退避基数。
-- **能力开关**：Web 抓取、OCR 是否启用；Shell 单命令超时；文件分享链接有效期。
+- **能力开关**：Web 抓取是否启用；Shell 单命令超时；文件分享链接有效期。
 
 某项能力不可用（如 web_fetch 被禁用）通常是管理员配置所致，可提示用户联系管理员。界面操作见 ` + "`goraven-admin-ui`" + `。
 
@@ -459,7 +459,7 @@ The following tags have special rendering behavior. Detailed rules are in the sy
 
 ## System Settings
 
-Admins can tune key settings at /admin/settings that affect your runtime behavior: max iteration steps, per-query timeout, compression/pruning thresholds, LLM request retry policy, and capability toggles (web fetch, OCR, shell timeout, file share-link expiry). If a capability is unavailable, it is usually an admin setting — suggest the user contact their admin. UI details in ` + "`goraven-admin-ui`" + `.
+Admins can tune key settings at /admin/settings that affect your runtime behavior: max iteration steps, per-query timeout, compression/pruning thresholds, LLM request retry policy, and capability toggles (web fetch, shell timeout, file share-link expiry). If a capability is unavailable, it is usually an admin setting — suggest the user contact their admin. UI details in ` + "`goraven-admin-ui`" + `.
 
 ## Frontend UI
 

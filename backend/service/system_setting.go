@@ -139,12 +139,6 @@ var settingRegistry = []settingMeta{
 		descriptionZh: "文件分享外链的有效期", descriptionEn: "Expiration time for file share links",
 		inputType: "number", min: util.PtrFloat64(1), max: util.PtrFloat64(720), displayOrder: 1, groupName: "sharing"},
 
-	// ---- knowledge ----
-	{key: "knowledge.enable_ocr", valueType: po.ValueTypeBool, defaultValue: "false",
-		displayNameZh: "OCR 开关", displayNameEn: "Enable OCR",
-		descriptionZh: "是否启用 OCR 解析", descriptionEn: "Enable OCR parsing for documents",
-		inputType: "switch", displayOrder: 1, groupName: "knowledge"},
-
 	// ---- tools ----
 	{key: "tools.webfetch_enabled", valueType: po.ValueTypeBool, defaultValue: "true",
 		displayNameZh: "网页读取", displayNameEn: "Web Fetch",
@@ -169,7 +163,6 @@ var groupRegistry = []groupMeta{
 	{name: "clawhub", displayNameZh: "ClawHub", displayNameEn: "ClawHub", displayOrder: 2},
 	{name: "agent", displayNameZh: "Agent 配置", displayNameEn: "Agent Config", displayOrder: 3},
 	{name: "sharing", displayNameZh: "分享配置", displayNameEn: "Sharing", displayOrder: 4},
-	{name: "knowledge", displayNameZh: "知识库", displayNameEn: "Knowledge", displayOrder: 5},
 }
 
 // metaMap 按 key 索引的注册表缓存

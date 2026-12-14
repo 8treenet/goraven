@@ -19,8 +19,6 @@ type SystemConfig struct {
 	LLMRequestDelayMs    int // LLM请求延迟（毫秒），用于避免限流，默认500
 	FileLinkExpiresHours int // 文件分享外链有效期（小时），默认72
 
-	KnowledgeEnableOCR bool // 是否启用 OCR 解析，默认 false
-
 	WebFetchEnabled bool // 工具组：是否启用网页抓取，默认 true
 
 	DocParseEnabled bool // 工具组：是否启用文档解析工具（Docling），默认 true；关闭后不注入 goraven_doc_parse，PDF 改由多模态 read_file 直接理解
@@ -45,7 +43,6 @@ func NewDefaultSystemConfig() *SystemConfig {
 		PruningHeadTruncateLength:  1000,
 		PruningTailTruncateLength:  1000,
 		FileLinkExpiresHours:       72,
-		KnowledgeEnableOCR:         false,
 		WebFetchEnabled:            true,
 		DocParseEnabled:            true,
 		ShellTimeoutMinutes:        5,

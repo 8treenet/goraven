@@ -35,3 +35,13 @@ func TestSeedSystemSettingsDocParseEnabledDefault(t *testing.T) {
 	}
 	t.Fatal("seed SystemSettings missing tools.doc_parse_enabled")
 }
+
+// TestSeedSystemSettingsNoOCRKey OCR 解析不再使用，种子数据不应再包含
+// knowledge.enable_ocr。
+func TestSeedSystemSettingsNoOCRKey(t *testing.T) {
+	for _, s := range seed.SystemSettings {
+		if s.Key == "knowledge.enable_ocr" {
+			t.Fatal("seed SystemSettings still contains knowledge.enable_ocr")
+		}
+	}
+}

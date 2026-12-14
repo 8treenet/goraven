@@ -43,7 +43,4 @@ var SystemSettings = []po.SystemSetting{
 	// ---- sharing ----
 	{Key: "sharing.file_expires_hours", Value: "72", ValueType: po.ValueTypeInt, GroupName: "sharing"},
 	{Key: "sharing.link_expires_hours", Value: "168", ValueType: po.ValueTypeInt, GroupName: "sharing"},
-
-	// ---- knowledge ----
-	{Key: "knowledge.enable_ocr", Value: "false", ValueType: po.ValueTypeBool, GroupName: "knowledge"},
 }
