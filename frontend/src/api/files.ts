@@ -6,8 +6,8 @@ export interface FileListResponse {
 }
 
 /** GET /api/fileManager/list */
-export function listFiles(dir?: string, sort?: string, order?: string) {
-  return http.get<FileListResponse>('/fileManager/list', { params: { dir, sort, order } })
+export function listFiles(dir?: string, sort?: string, order?: string, showHidden?: boolean) {
+  return http.get<FileListResponse>('/fileManager/list', { params: { dir, sort, order, showHidden } })
 }
 
 /** POST /api/fileManager/mkdir */

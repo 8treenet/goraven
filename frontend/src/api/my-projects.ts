@@ -48,8 +48,8 @@ export function syncMyProjects() {
 /* ---------- 文件操作 ---------- */
 
 /** GET /api/myProject/:id/list */
-export function listMyFiles(id: number, dir?: string, sort?: string, order?: string) {
-  return http.get<MyFileListResponse>(`/myProject/${id}/list`, { params: { dir, sort, order } })
+export function listMyFiles(id: number, dir?: string, sort?: string, order?: string, showHidden?: boolean) {
+  return http.get<MyFileListResponse>(`/myProject/${id}/list`, { params: { dir, sort, order, showHidden } })
 }
 
 /** POST /api/myProject/:id/upload */

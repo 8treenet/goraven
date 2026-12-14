@@ -5,6 +5,8 @@ import {
   ChevronDown,
   Menu,
   RefreshCw,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useSidebarStore } from '@/stores/sidebar-store'
@@ -24,11 +26,15 @@ import { TeamProjectFiles, type TeamProjectFilesHandle } from './TeamProjectFile
 import { MyProjectView, type MyProjectViewHandle } from './MyProjectView'
 import { MyProjectFiles, type MyProjectFilesHandle } from './MyProjectFiles'
 
+/** 隐藏文件显隐开关的本地持久化键（用户级偏好） */
+const SHOW_HIDDEN_STORAGE_KEY = 'goraven.filesShowHidden'
+
 export function Component() {
   const [tab, setTab] = useState<'files' | 'projects' | 'team'>('files')
   const [activeTeamProject, setActiveTeamProject] = useState<TeamProjectItem | null>(null)
   const [activeMyProject, setActiveMyProject] = useState<MyProjectItem | null>(null)
   const [plusOpen, setPlusOpen] = useState(false)
+  const [showHidden, setShowHidden] = useState(() => localStorage.getItem(SHOW_HIDDEN_STORAGE_KEY) === '1')
   const plusRef = useRef<HTMLDivElement>(null)
   const mineRef = useRef<MineFilesHandle>(null)
   const myViewRef = useRef<MyProjectViewHandle>(null)
@@ -44,6 +50,17 @@ export function Component() {
     if (newTab !== 'team') setActiveTeamProject(null)
     if (newTab !== 'projects') setActiveMyProject(null)
   }, [])
+
+  const toggleShowHidden = useCallback(() => {
+    setShowHidden((prev) => {
+      const next = !prev
+      localStorage.setItem(SHOW_HIDDEN_STORAGE_KEY, next ? '1' : '0')
+      return next
+    })
+  }, [])
+
+  // 仅在查看文件列表时显示隐藏文件开关
+  const showHiddenToggle = tab === 'files' || (tab === 'projects' && !!activeMyProject) || (tab === 'team' && !!activeTeamProject)
 
   useEffect(() => {
     if (!plusOpen) return
@@ -69,6 +86,24 @@ export function Component() {
             >
               <Menu className="size-4" />
             </Button>
+
+            {showHiddenToggle && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={toggleShowHidden}
+                    aria-label={showHidden ? t('files.hideHidden') : t('files.showHidden')}
+                    aria-pressed={showHidden}
+                    className={cn(showHidden && 'bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent')}
+                  >
+                    {showHidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{showHidden ? t('files.hideHidden') : t('files.showHidden')}</TooltipContent>
+              </Tooltip>
+            )}
 
             {tab === 'files' && (
               <div className="relative" ref={plusRef}>
@@ -229,7 +264,7 @@ export function Component() {
       {/* Content area */}
       <div className="flex-1 min-h-0">
         {tab === 'files' && (
-          <MineFiles ref={mineRef} />
+          <MineFiles ref={mineRef} showHidden={showHidden} />
         )}
         {tab === 'projects' && !activeMyProject && (
           <MyProjectView
@@ -242,6 +277,7 @@ export function Component() {
             ref={myFilesRef}
             key={activeMyProject.id}
             project={activeMyProject}
+            showHidden={showHidden}
             onBack={() => setActiveMyProject(null)}
           />
         )}
@@ -256,6 +292,7 @@ export function Component() {
             ref={teamFilesRef}
             key={activeTeamProject.id}
             project={activeTeamProject}
+            showHidden={showHidden}
             onBack={() => setActiveTeamProject(null)}
           />
         )}
@@ -270,12 +307,12 @@ interface MineFilesHandle {
   refresh: () => void
 }
 
-const MineFiles = forwardRef<MineFilesHandle>(function MineFiles(_, ref) {
+const MineFiles = forwardRef<MineFilesHandle, { showHidden: boolean }>(function MineFiles({ showHidden }, ref) {
   const t = useT()
   const { upload, progress: uploadProgress, isUploading } = useFileUpload()
 
   const api = useMemo<FileListApi>(() => ({
-    list: (dir) => listFiles(dir),
+    list: (dir, showHidden) => listFiles(dir, undefined, undefined, showHidden),
     mkdir: (dir) => mkdir(dir),
     rename: (oldPath, newPath) => rename(oldPath, newPath),
     remove: (paths) => deleteFiles(paths),
@@ -301,6 +338,7 @@ const MineFiles = forwardRef<MineFilesHandle>(function MineFiles(_, ref) {
       evictCache={evictCache}
       isProtected={isProtected}
       filterAtRoot={filterAtRoot}
+      showHidden={showHidden}
       errorHint={t('files.errReadDir')}
     />
   )

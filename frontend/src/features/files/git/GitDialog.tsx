@@ -6,6 +6,7 @@ import { useT } from '@/i18n'
 import type { GitStatus } from '@/api/types'
 import type { ProjectGitApi } from '@/api/project-git'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { EmptyState } from '@/components/patterns/EmptyState'
 import { GIT_CLONE_STATE } from './git-helpers'
 import { GitInfoPanel } from './GitInfoPanel'
 import { GitChangesPanel } from './GitChangesPanel'
@@ -119,7 +120,7 @@ export function GitDialog(props: GitDialogProps) {
             <span className="truncate">{projectName}</span>
             <span className="text-xs font-normal text-text-3">Git</span>
           </DialogTitle>
-          <DialogDescription className="flex items-center gap-2">
+          <DialogDescription className={cn('flex items-center gap-2', status && !status.enabled && 'sr-only')}>
             {status && (
               <>
                 {status.initialized && status.branch ? (
@@ -170,7 +171,13 @@ export function GitDialog(props: GitDialogProps) {
           )}
 
           {!statusError && status && !status.enabled && (
-            <p className="px-5 py-6 text-xs text-text-3">{t('files.gitEnableHint')}</p>
+            <EmptyState
+              icon={<GitBranch className="size-6" />}
+              title={t('files.gitDisabled')}
+              description={t('files.gitEnableHint')}
+              tone="accent"
+              className="h-full px-6 py-12"
+            />
           )}
 
           {!statusError && status && status.enabled && (

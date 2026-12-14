@@ -47,7 +47,7 @@ import { changeBadgeClass, changeBadgeLabel } from './git/git-helpers'
 
 /** 文件操作适配器：由「我的文件」与「团队项目」各自实现 */
 export interface FileListApi {
-  list: (dir: string) => Promise<{ items: FileItem[] }>
+  list: (dir: string, showHidden: boolean) => Promise<{ items: FileItem[] }>
   mkdir: (dir: string) => Promise<unknown>
   rename: (oldPath: string, newPath: string) => Promise<unknown>
   remove: (paths: string[]) => Promise<unknown>
@@ -76,6 +76,8 @@ export interface FileListProps {
   isProtected?: (item: FileItem) => boolean
   /** 根目录列表过滤（我的文件：隐藏 projects 目录） */
   filterAtRoot?: (item: FileItem) => boolean
+  /** 是否显示以 "." 开头的隐藏文件（由页面头部的开关控制） */
+  showHidden: boolean
   /** 错误视图主文案，默认 common.loadFailed */
   errorTitle?: string
   /** 错误视图副文案（我的文件：files.errReadDir） */
@@ -110,6 +112,7 @@ export const FileList = forwardRef<FileListHandle, FileListProps>(function FileL
     evictCache,
     isProtected,
     filterAtRoot,
+    showHidden,
     errorTitle,
     errorHint,
     errorActionLabel,
@@ -183,7 +186,7 @@ export const FileList = forwardRef<FileListHandle, FileListProps>(function FileL
     setEmptyContextMenu(null)
     setRenamingItem(null)
 
-    api.list(dir === '/' ? '' : dir)
+    api.list(dir === '/' ? '' : dir, showHidden)
       .then((data) => {
         const filtered = dir === '/' ? data.items.filter(filterAtRoot ?? (() => true)) : data.items
         setItems(filtered)
@@ -192,7 +195,7 @@ export const FileList = forwardRef<FileListHandle, FileListProps>(function FileL
       .catch(() => {
         setPageState('error')
       })
-  }, [api, filterAtRoot])
+  }, [api, filterAtRoot, showHidden])
 
   useEffect(() => {
     loadDir(currentDir)

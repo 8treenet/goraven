@@ -345,6 +345,8 @@ const en = {
 
   'files.selectedN': '{n} selected',
   'files.totalCount': 'Total {n}',
+  'files.showHidden': 'Show hidden files',
+  'files.hideHidden': 'Hide hidden files',
   'files.download': 'Download',
   'files.preview': 'Preview',
   'files.previewUnsupported': 'This file type does not support preview',

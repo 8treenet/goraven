@@ -345,6 +345,8 @@ const zh = {
 
   'files.selectedN': '已选 {n} 项',
   'files.totalCount': '共 {n} 项',
+  'files.showHidden': '显示隐藏文件',
+  'files.hideHidden': '隐藏隐藏文件',
   'files.download': '下载',
   'files.preview': '预览',
   'files.previewUnsupported': '该文件类型不支持预览',

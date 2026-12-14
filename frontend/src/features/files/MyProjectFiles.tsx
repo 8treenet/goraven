@@ -23,12 +23,13 @@ import { GIT_CLONE_STATE, buildChangeMap } from './git/git-helpers'
 
 interface MyProjectFilesProps {
   project: MyProjectItem
+  showHidden: boolean
   onBack: () => void
 }
 
 export type MyProjectFilesHandle = FileListHandle
 
-export const MyProjectFiles = forwardRef<MyProjectFilesHandle, MyProjectFilesProps>(function MyProjectFiles({ project, onBack }, ref) {
+export const MyProjectFiles = forwardRef<MyProjectFilesHandle, MyProjectFilesProps>(function MyProjectFiles({ project, showHidden, onBack }, ref) {
   const t = useT()
   const { upload: chunkUpload, progress: uploadProgress, isUploading } = useChunkUpload()
   const [gitStatus, setGitStatus] = useState<GitStatus | null>(null)
@@ -63,7 +64,7 @@ export const MyProjectFiles = forwardRef<MyProjectFilesHandle, MyProjectFilesPro
   }, [gitChangeMap])
 
   const api = useMemo<FileListApi>(() => ({
-    list: (dir) => listMyFiles(project.id, dir),
+    list: (dir, showHidden) => listMyFiles(project.id, dir, undefined, undefined, showHidden),
     mkdir: (dir) => myMkdir(project.id, dir),
     rename: (oldPath, newPath) => myRename(project.id, oldPath, newPath),
     remove: (paths) => myDeleteFiles(project.id, paths),
@@ -132,6 +133,7 @@ export const MyProjectFiles = forwardRef<MyProjectFilesHandle, MyProjectFilesPro
         uploadProgress={uploadProgress}
         isUploading={isUploading}
         buildAkPath={buildAkPath}
+        showHidden={showHidden}
         errorTitle={t('files.myProjectNotFound')}
         errorActionLabel={t('files.myProjects')}
         errorAction={onBack}

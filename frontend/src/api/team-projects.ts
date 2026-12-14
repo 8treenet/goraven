@@ -68,8 +68,8 @@ export function updateTeamProjectAccess(id: number, access: number) {
 /* ---------- 文件操作 ---------- */
 
 /** GET /api/teamProject/:id/list */
-export function listTeamFiles(id: number, dir?: string, sort?: string, order?: string) {
-  return http.get<TeamFileListResponse>(`/teamProject/${id}/list`, { params: { dir, sort, order } })
+export function listTeamFiles(id: number, dir?: string, sort?: string, order?: string, showHidden?: boolean) {
+  return http.get<TeamFileListResponse>(`/teamProject/${id}/list`, { params: { dir, sort, order, showHidden } })
 }
 
 /** POST /api/teamProject/:id/upload */
