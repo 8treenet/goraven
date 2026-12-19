@@ -320,6 +320,10 @@ var (
 		enMessage: "content is required",
 		zhMessage: "消息内容不能为空",
 	}
+	ErrContentTooLarge = &Error{
+		enMessage: "conversation context exceeds the selected model's context limit; please shorten the message or start a new session",
+		zhMessage: "对话上下文超出所选模型的上下文长度限制，请精简消息或开启新会话后重试",
+	}
 	ErrChatModelRequired = &Error{
 		enMessage: "aiModelId is required for new session",
 		zhMessage: "新建会话需要指定模型",

@@ -12,6 +12,8 @@ import (
 	"goraven/backend/vo/errs"
 	"goraven/config"
 	"goraven/core/agent"
+	"goraven/core/iface"
+	"goraven/core/middleware/pruning"
 	"goraven/core/provider"
 	"goraven/core/sandbox"
 	"goraven/core/tools"
@@ -132,6 +134,13 @@ func (service *ChatService) StartChat(
 		return nil, err
 	}
 
+	// 4.1 Flash 模型：压缩阈值按 Flash 模型上下文计算，预检与 Runner 共用同一实例
+	flashModel, ferr := service.ModelRepo.GetFlashChatModel(session.AIModelId)
+	if ferr != nil {
+		freedom.Logger().Warnf("GetFlashChatModel for flash: %v", ferr)
+		flashModel = chatModel
+	}
+
 	// 5. 构建 MCP 工具列表和过滤器
 	// 5.1 合入始终启用的 MCP（去重），原始 mcpIds 仅用于响应回显
 	alwaysOnMcpIds, err := service.McpRepo.FindAlwaysOnMcpIds()
@@ -207,6 +216,12 @@ func (service *ChatService) StartChat(
 		return nil, err
 	}
 
+	// Token 预检：单条消息过大，或不可压缩/剪枝的基线上下文与本次消息合计超过模型上下文上限时，
+	// 直接拒绝，避免把必然超限的请求发给 AI API 并触发无效重试。
+	if err = service.precheckChatTokenBudget(session, isNewSession, req.Content+attachmentTags, aiModel.ContextLenInTokens(), flashModel, sysCfg, userId); err != nil {
+		return nil, err
+	}
+
 	// 持久化会话（所有准备工作完成后才入库，避免孤儿会话）
 	if err = service.MsgSessionRepo.SaveSession(session); err != nil {
 		return nil, err
@@ -241,12 +256,7 @@ func (service *ChatService) StartChat(
 			}
 		}()
 
-		// 设置 Flash 模型（优先 isFlash=1 > 会话模型 > 默认模型，内部默认走 medium 档）
-		flashModel, cerr := service.ModelRepo.GetFlashChatModel(session.AIModelId)
-		if cerr != nil {
-			freedom.Logger().Warnf("GetFlashChatModel for flash: %v", cerr)
-			flashModel = chatModel
-		}
+		// 设置 Flash 模型（启动前已解析，供压缩阈值与 Token 预检共用）
 		mainAgent.SetFlashModel(flashModel)
 
 		// 9. 创建 Runner 并启动
@@ -326,6 +336,50 @@ func (service *ChatService) StartChat(
 	}
 
 	return rsp, nil
+}
+
+// precheckChatTokenBudget 在会话落库、Runner 启动前做 Token 预检：
+//  1. 新消息（正文 + 附件标签）本身超过模型上下文上限时必然失败，直接拒绝；
+//  2. 已有会话中，若本轮不会触发历史压缩，则非工具基线消息（不会被压缩或剪枝）
+//     与新消息合计超过模型上下文上限时同样必然失败，直接拒绝；
+//     工具调用轮次由剪枝中间件在调用模型前裁剪，不计入基线。
+//
+// 历史读取失败或估算为 0 时按通过处理，不阻塞正常对话。
+func (service *ChatService) precheckChatTokenBudget(
+	session *po.Session,
+	isNewSession bool,
+	content string,
+	contextLimit int,
+	flashModel iface.BaseChatModel,
+	sysCfg *repository.SystemConfig,
+	userId string,
+) error {
+	if contextLimit <= 0 {
+		return nil
+	}
+	contentTokens := util.EstimateTokens(content)
+	if contentTokens > contextLimit {
+		return errs.ErrContentTooLarge
+	}
+	if isNewSession {
+		return nil
+	}
+
+	messages, err := service.MsgSessionRepo.GetChatMessages(session.SessionId)
+	if err != nil {
+		freedom.Logger().Warnf("precheckChatTokenBudget load history sessionId=%s err=%v", session.SessionId, err)
+		return nil
+	}
+	history := agent.BuildHistoryFromMessages(messages)
+	compressor := agent.NewCompress(flashModel, service.MsgSessionRepo, service.DailyStatsRepo, session.SessionId, userId, sysCfg)
+	if compressor.WillCompress(history) {
+		return nil
+	}
+	baseTokens := pruning.EstimateBaseTokens(history)
+	if int(baseTokens)+contentTokens > contextLimit {
+		return errs.ErrContentTooLarge
+	}
+	return nil
 }
 
 // GetRunner 获取会话的活跃运行器，由 Stream 控制器调用 StartFetch 获取 SSE 通道

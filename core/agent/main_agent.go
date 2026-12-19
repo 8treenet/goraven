@@ -88,6 +88,37 @@ func (main *MainAgent) SetFlashModel(model iface.BaseChatModel) {
 	main.flashModel = model
 }
 
+// nonRetryableModelErrorFragments 是模型 API 返回的上下文超限错误特征。
+// 这类错误由请求上下文本身决定，重试不会改变结果，只会让用户白等退避时间。
+var nonRetryableModelErrorFragments = []string{
+	"context length",
+	"context_length",
+	"context window",
+	"context size",
+	"prompt is too long",
+	"input is too long",
+	"too many tokens",
+	"reduce the length of the messages",
+}
+
+// isRetryableModelError 判断模型调用错误是否值得重试。
+// 取消/超时与上下文超限重试无意义，直接透传给前端。
+func isRetryableModelError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+	errStr := strings.ToLower(err.Error())
+	for _, fragment := range nonRetryableModelErrorFragments {
+		if strings.Contains(errStr, fragment) {
+			return false
+		}
+	}
+	return true
+}
+
 // modelRetryConfig 返回模型重试配置，IsRetryAble 内回调 onModelRetry 通知前端
 func (main *MainAgent) modelRetryConfig() *adk.ModelRetryConfig {
 	var retryErr error
@@ -110,10 +141,7 @@ func (main *MainAgent) modelRetryConfig() *adk.ModelRetryConfig {
 			return time.Duration(attempt) * time.Duration(main.sysCfg.ModelBackoffBaseSec) * time.Second
 		},
 		IsRetryAble: func(ctx context.Context, err error) bool {
-			if err == nil {
-				return false
-			}
-			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			if !isRetryableModelError(err) {
 				return false
 			}
 			retryErrMutex.Lock()
