@@ -578,6 +578,10 @@ func (runner *MainRunner) streamLoop(agentName string, mv *adk.MessageVariant, t
 	var streamToolName string
 	var eventTool string
 	streamToolCalls := make(map[int]*po.ToolCallData)
+	// hasToolCalls records whether the turn emitted any tool-call delta. Some
+	// providers (e.g. Gemini, Ollama) stream tool calls without an index, so
+	// streamToolCalls alone cannot tell whether the turn is a tool-call turn.
+	hasToolCalls := false
 	sentToolEvents := make(map[string]bool)
 	// deferredIndices 记录本轮需要延迟到流式参数完整后再发送 SSE 事件的
 	// tool call 索引（按 streamToolCalls 的 key），按出现顺序入队。
@@ -623,6 +627,7 @@ func (runner *MainRunner) streamLoop(agentName string, mv *adk.MessageVariant, t
 		}
 
 		if len(chunk.ToolCalls) > 0 {
+			hasToolCalls = true
 			for _, tc := range chunk.ToolCalls {
 				if tc.Function.Name != "" {
 					if isMainAgent {
@@ -668,16 +673,15 @@ func (runner *MainRunner) streamLoop(agentName string, mv *adk.MessageVariant, t
 			}
 		}
 
-		// Real-time SSE for reasoning and content.
-		// Only the main agent's final answer (no tool calls) is flushed to DB state;
-		// tool-call-phase content and sub-agent content use NoFlush.
+		// Real-time SSE for reasoning and content. Content is streamed live for
+		// every phase; whether it belongs to the persisted reply can only be
+		// decided once the turn ends (tool-call deltas may arrive after some
+		// text), so only the live dispatch happens here.
 		if chunk.ReasoningContent != "" {
 			runner.sendSSEEventNoFlush(&SSEEvent{Type: SSEEventTypeReasoning, Content: chunk.ReasoningContent})
 		}
 		if chunk.Content != "" {
-			if isMainAgent && len(streamToolCalls) == 0 {
-				runner.sendSSEEvent(&SSEEvent{Type: SSEEventTypeContent, Content: chunk.Content})
-			} else if isMainAgent {
+			if isMainAgent {
 				runner.sendSSEEventNoFlush(&SSEEvent{Type: SSEEventTypeContent, Content: chunk.Content})
 			} else {
 				runner.sendSSEEventNoFlush(&SSEEvent{Type: SSEEventTypeReasoning, Content: chunk.Content})
@@ -691,6 +695,17 @@ func (runner *MainRunner) streamLoop(agentName string, mv *adk.MessageVariant, t
 		}
 	}
 	stream.Close()
+
+	// Flush this turn's content to the persisted reply only for the main agent's
+	// final answer: no tool calls and not a tool result stream, mirroring the
+	// reasoning gate below. Tool-call-phase content is streamed live above and
+	// kept in the intermediate assistant message saved by saveIntermediateMessages;
+	// tool result content is persisted in its own intermediate tool message.
+	// Doing this before the stop check keeps a partially streamed reply when the
+	// run is terminated by the user.
+	if isMainAgent && mv.Role != schema.Tool && !hasToolCalls && streamContent != "" {
+		runner.flushReplyContent(streamContent)
+	}
 	if stop {
 		return collectedMsg{}, promptTokens, completionTokens, promptCachedTokens, stop
 	}
@@ -709,7 +724,7 @@ func (runner *MainRunner) streamLoop(agentName string, mv *adk.MessageVariant, t
 
 	// Only flush reasoning for main agent's final answer (no tool calls).
 	// Tool-call-phase reasoning stays only in the intermediate message saved by saveIntermediateMessages.
-	if isMainAgent && len(streamToolCalls) == 0 && streamReasoningContent != "" {
+	if isMainAgent && !hasToolCalls && streamReasoningContent != "" {
 		runner.flushReasoningContent(streamReasoningContent)
 	}
 
