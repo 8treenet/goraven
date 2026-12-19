@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"goraven/backend/repository"
+	"goraven/util"
 	"strings"
 	"unicode/utf8"
 
@@ -77,19 +78,7 @@ func (p *pruningMiddleware) BeforeModelRewriteState(ctx context.Context, state *
 		return ctx, state, nil
 	}
 
-	roundMsgIdx := make(map[int]bool, len(rounds)*2)
-	for _, r := range rounds {
-		roundMsgIdx[r.assistantIdx] = true
-		for _, ti := range r.toolIndices {
-			roundMsgIdx[ti] = true
-		}
-	}
-	nonRoundMsgs := make([]adk.Message, 0, len(state.Messages))
-	for i, m := range state.Messages {
-		if !roundMsgIdx[i] {
-			nonRoundMsgs = append(nonRoundMsgs, m)
-		}
-	}
+	nonRoundMsgs := nonRoundMessages(state.Messages, rounds)
 	baseTokens, err := p.config.TokenCounter(ctx, nonRoundMsgs, mc.Tools)
 	if err != nil {
 		return ctx, state, err
@@ -269,6 +258,24 @@ func reconstructMessages(original []adk.Message, rounds []*toolRound) []adk.Mess
 	return result
 }
 
+// nonRoundMessages 返回不会被剪枝的消息：含工具调用的 assistant 及其 tool 响应被排除。
+func nonRoundMessages(messages []adk.Message, rounds []*toolRound) []adk.Message {
+	roundMsgIdx := make(map[int]bool, len(rounds)*2)
+	for _, r := range rounds {
+		roundMsgIdx[r.assistantIdx] = true
+		for _, ti := range r.toolIndices {
+			roundMsgIdx[ti] = true
+		}
+	}
+	nonRoundMsgs := make([]adk.Message, 0, len(messages))
+	for i, m := range messages {
+		if !roundMsgIdx[i] {
+			nonRoundMsgs = append(nonRoundMsgs, m)
+		}
+	}
+	return nonRoundMsgs
+}
+
 func getTimestamp(msg *schema.Message) int64 {
 	if msg.Extra == nil {
 		return 0
@@ -297,12 +304,7 @@ func setMsgPrunedFlag(msg *schema.Message) {
 // estimateStrTokens 估算一段文本的 token 数，对中英文混合内容做自适应。
 // 英文等 ASCII 主导文本沿用 bytes/4 的经验公式，中文等多字节主导文本按 rune*1.5 估算。
 func estimateStrTokens(s string) int64 {
-	byteLen := len(s)
-	runeLen := utf8.RuneCountInString(s)
-	if byteLen > runeLen*2 {
-		return int64(runeLen * 3 / 2)
-	}
-	return int64((byteLen + 3) / 4)
+	return int64(util.EstimateTokens(s))
 }
 
 func estimateRoundTokens(r *toolRound) int64 {
@@ -347,4 +349,14 @@ func defaultTokenCounter(_ context.Context, msgs []adk.Message, _ []*schema.Tool
 		tokens += estimateStrTokens(sb.String())
 	}
 	return tokens, nil
+}
+
+// EstimateBaseTokens 估算不会被剪枝的基线消息（系统提示、摘要、user 消息、
+// 无工具调用的 assistant 回复）的 token 数，口径与 BeforeModelRewriteState 中的
+// baseTokens 一致。工具调用轮次（含 ToolCalls 的 assistant 及其 tool 响应）不计入，
+// 因为剪枝会在调用模型前裁剪它们。
+func EstimateBaseTokens(messages []adk.Message) int64 {
+	nonRoundMsgs := nonRoundMessages(messages, extractToolRounds(messages))
+	tokens, _ := defaultTokenCounter(context.Background(), nonRoundMsgs, nil)
+	return tokens
 }

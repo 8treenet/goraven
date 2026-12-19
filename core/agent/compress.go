@@ -9,7 +9,6 @@ import (
 	"goraven/core/iface"
 	"goraven/util"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/8treenet/freedom"
 	"github.com/cloudwego/eino/schema"
@@ -134,21 +133,30 @@ func (c *Compress) estimateTokens(messages []*schema.Message) int {
 			text += msg.ToolName
 		}
 
-		byteLen := len(text)
-		runeLen := utf8.RuneCountInString(text)
-		// 多字节字符（中文等，约 3 字节/字，~1.5 token/字）与 ASCII（1 字节/字，~0.25 token/字）
-		// 密度差异大，不能共用单一系数：字节主导沿用 bytes/4，多字节主导按 rune*1.5 估算
-		if byteLen > runeLen*2 {
-			total += runeLen * 3 / 2
-		} else {
-			total += (byteLen + 3) / 4
-		}
+		total += util.EstimateTokens(text)
 	}
 	return total
 }
 
 func (c *Compress) ShouldCompress(history []*schema.Message) bool {
 	return c.estimateTokens(history) > c.threshold
+}
+
+// WillCompress 报告本轮是否会对给定历史执行压缩（ShouldCompress 且可压缩轮次数超过保留轮次）。
+// 调用方可在启动 Runner 前据此判断历史是否会被压缩改写。
+func (c *Compress) WillCompress(history []*schema.Message) bool {
+	if !c.ShouldCompress(history) {
+		return false
+	}
+	rounds := c.groupByRounds(history)
+	if len(rounds) == 0 {
+		return false
+	}
+	roundCount := len(rounds)
+	if rounds[0].isSummary {
+		roundCount--
+	}
+	return roundCount > c.keepRounds
 }
 
 func (c *Compress) DoCompress(ctx context.Context, runner *MainRunner, history []*schema.Message) ([]*schema.Message, error) {
