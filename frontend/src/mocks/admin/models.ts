@@ -210,6 +210,7 @@ export const MOCK_PROVIDERS: ProviderItem[] = [
   { providerId: 'openai_compatible', providerDisplayNameZh: 'OpenAI Compatible', providerDisplayNameEn: 'OpenAI Compatible', icon: '', defaultBaseUrl: '', requireApiKey: true, requireBaseUrl: true },
   { providerId: 'claude_compatible', providerDisplayNameZh: 'Claude Compatible', providerDisplayNameEn: 'Claude Compatible', icon: '', defaultBaseUrl: '', requireApiKey: true, requireBaseUrl: true },
   { providerId: 'openrouter', providerDisplayNameZh: 'OpenRouter', providerDisplayNameEn: 'OpenRouter', icon: '/logos/openrouter.svg', defaultBaseUrl: '', requireApiKey: true, requireBaseUrl: false },
+  { providerId: 'trustedrouter', providerDisplayNameZh: 'TrustedRouter', providerDisplayNameEn: 'TrustedRouter', icon: '/logos/trustedrouter.svg', defaultBaseUrl: '', requireApiKey: true, requireBaseUrl: false },
 ]
 
 /* ============================================
@@ -349,6 +350,7 @@ export const AVAILABLE_LOGOS: string[] = [
   '/logos/stepfun.svg',
   '/logos/sudocode.png',
   '/logos/tencent.svg',
+  '/logos/trustedrouter.svg',
   '/logos/ucloud.svg',
   '/logos/vercel.svg',
   '/logos/wenxin.svg',
