@@ -71,6 +71,13 @@ var ProviderDefs = []ProviderDef{
 		Icon:          "/logos/openrouter.svg",
 		RequireAPIKey: true},
 	{
+		ID:            provider.TrustedRouterProviderName,
+		DisplayNameZh: "TrustedRouter",
+		DisplayNameEn: "TrustedRouter",
+		Icon:          "/logos/trustedrouter.svg",
+		RequireAPIKey: true,
+	},
+	{
 		ID:             provider.OllamaProviderName,
 		DisplayNameZh:  "Ollama",
 		DisplayNameEn:  "Ollama",
