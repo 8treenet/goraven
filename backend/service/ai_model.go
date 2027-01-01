@@ -90,6 +90,7 @@ func (service *AIModelService) ListEnabledModels(userId string) ([]vo.UserModelI
 			ModelName:           m.ModelName,
 			Icon:                m.Icon,
 			ContextLen:          m.ContextLen,
+			ReasoningEfforts:    modelReasoningEffortStrings(&m),
 			IsDefault:           m.IsDefault,
 			IsFlash:             m.IsFlash,
 		})
@@ -110,6 +111,7 @@ func (service *AIModelService) GetEnabledModelByID(id int) (*vo.UserModelItem, e
 		ModelName:           model.ModelName,
 		Icon:                model.Icon,
 		ContextLen:          model.ContextLen,
+		ReasoningEfforts:    modelReasoningEffortStrings(model),
 		IsDefault:           model.IsDefault,
 		IsFlash:             model.IsFlash,
 	}, nil
@@ -133,6 +135,15 @@ func (svc *AIModelService) CreateModel(req *vo.AdminCreateModelReq) error {
 	}
 	if err := svc.validateExtraFields(req.ExtraFields); err != nil {
 		return err
+	}
+	// 缺省（nil）= 全五档；显式提交时必须至少一档且全合法
+	reasoningEfforts := ""
+	if req.ReasoningEfforts != nil {
+		list, err := validateModelReasoningEfforts(req.ReasoningEfforts)
+		if err != nil {
+			return err
+		}
+		reasoningEfforts = provider.FormatReasoningEfforts(list)
 	}
 
 	if err := svc.testModelKeys(req.ProviderID, req.APIKey, baseURL, req.ExtraFields, req.ProxyURL, req.ModelName, req.ContextLen, req.ConversationHeaderKey); err != nil {
@@ -158,6 +169,7 @@ func (svc *AIModelService) CreateModel(req *vo.AdminCreateModelReq) error {
 		APIKey:                req.APIKey,
 		BaseURL:               baseURL,
 		ExtraFields:           req.ExtraFields,
+		ReasoningEfforts:      reasoningEfforts,
 		ProxyURL:              req.ProxyURL,
 		ConversationHeaderKey: req.ConversationHeaderKey,
 		ContextLen:            contextLen,
@@ -231,6 +243,13 @@ func (svc *AIModelService) UpdateModel(id int, req *vo.AdminUpdateModelReq) erro
 	}
 	if req.ContextLen > 0 {
 		updates["context_len"] = req.ContextLen
+	}
+	if req.ReasoningEfforts != nil {
+		list, err := validateModelReasoningEfforts(*req.ReasoningEfforts)
+		if err != nil {
+			return err
+		}
+		updates["reasoning_efforts"] = provider.FormatReasoningEfforts(list)
 	}
 	if req.IsDefault != nil {
 		updates["is_default"] = int(*req.IsDefault) // VO 字段是 uint8，必须转 int
@@ -343,6 +362,7 @@ func (svc *AIModelService) GetModelDetail(id int) (*vo.AdminModelDetailRsp, erro
 		ProxyURL:              model.ProxyURL,
 		ConversationHeaderKey: model.ConversationHeaderKey,
 		ContextLen:            model.ContextLen,
+		ReasoningEfforts:      modelReasoningEffortStrings(model),
 		IsDefault:             model.IsDefault,
 		IsFlash:               model.IsFlash,
 		Status:                model.Status,
@@ -451,7 +471,8 @@ func (svc *AIModelService) testModelKeys(providerID, apiKey, baseURL, extraField
 }
 
 func (svc *AIModelService) testSingleKey(pv provider.Provider, modelName string, contextLen int, conversationHeaderKey string) error {
-	chatModel, err := pv.CreateModel(modelName, provider.ReasoningEffortMedium, contextLen*1024)
+	// 连通性测试不指定推理档位（空=由上游默认），避免发出该模型不支持的 reasoning_effort 枚举
+	chatModel, err := pv.CreateModel(modelName, "", contextLen*1024)
 	if err != nil {
 		return errs.NewFormatError("create model error: %v", "创建模型错误: %v", err)
 	}
@@ -482,6 +503,28 @@ func (svc *AIModelService) findProviderDef(id string) *seed.ProviderDef {
 		}
 	}
 	return nil
+}
+
+// modelReasoningEffortStrings 解析模型的允许档位供响应下发：空存档=全五档（历史兼容）。
+func modelReasoningEffortStrings(m *po.AIModel) []string {
+	list, err := provider.ParseReasoningEffortList(m.ReasoningEfforts)
+	if err != nil {
+		list = provider.AllReasoningEfforts()
+	}
+	return provider.ReasoningEffortStrings(list)
+}
+
+// validateModelReasoningEfforts 校验管理端提交的档位列表（至少一档、全合法）。
+func validateModelReasoningEfforts(raw []string) ([]provider.ReasoningEffort, error) {
+	list := make([]provider.ReasoningEffort, 0, len(raw))
+	for _, s := range raw {
+		list = append(list, provider.ReasoningEffort(s))
+	}
+	validated, err := provider.ValidateReasoningEfforts(list)
+	if err != nil {
+		return nil, errs.NewFormatError("invalid reasoningEfforts: %v", "推理档位不合法（至少选择一档）: %v", err)
+	}
+	return validated, nil
 }
 
 func (svc *AIModelService) validateExtraFields(raw string) error {

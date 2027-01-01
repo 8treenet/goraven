@@ -7,6 +7,7 @@ import { listMyProjects } from '@/api/my-projects'
 import { listTeamProjects } from '@/api/team-projects'
 import type { TeamProjectItem, MyProjectItem } from '@/api/types'
 import { useChatStore, stopPolling, getLastUsedReasoningEffort, type Model, type McpEndpoint, type Skill } from '@/stores/chat-store'
+import { resolveReasoningEffortForOptions } from '@/stores/reasoning-effort'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { ShareDialog } from './ShareDialog'
 import { MessageList } from './MessageList'
@@ -811,6 +812,10 @@ function NewChatInput({
   const t = useT()
   const reasoningEffort = useChatStore((s) => s.formReasoningEffort)
   const setReasoningEffort = useChatStore((s) => s.setFormReasoningEffort)
+  const formModelId = useChatStore((s) => s.formModelId)
+  const models = useChatStore((s) => s.models)
+  const modelEfforts = models.find((m) => m.id === formModelId)?.reasoningEfforts
+  const pickerEffort = resolveReasoningEffortForOptions(reasoningEffort, modelEfforts)
   const addFormAttachment = useChatStore((s) => s.addFormAttachment)
   const removeFormAttachment = useChatStore((s) => s.removeFormAttachment)
   const addFormRef = useChatStore((s) => s.addFormRef)
@@ -1145,7 +1150,8 @@ function NewChatInput({
           </Tooltip>
 
           <ReasoningEffortPicker
-            value={reasoningEffort}
+            value={pickerEffort}
+            options={modelEfforts}
             disabled={generating}
             onChange={setReasoningEffort}
           />
@@ -1382,6 +1388,10 @@ function ChatInput({
   const t = useT()
   const reasoningEffort = useChatStore((s) => s.formReasoningEffort)
   const setReasoningEffort = useChatStore((s) => s.setFormReasoningEffort)
+  const sessionModelId = useChatStore((s) => s.sessionDetail?.aiModelId ?? 0)
+  const models = useChatStore((s) => s.models)
+  const modelEfforts = models.find((m) => m.id === sessionModelId)?.reasoningEfforts
+  const pickerEffort = resolveReasoningEffortForOptions(reasoningEffort, modelEfforts)
   const addFormAttachment = useChatStore((s) => s.addFormAttachment)
   const removeFormAttachment = useChatStore((s) => s.removeFormAttachment)
   const addFormRef = useChatStore((s) => s.addFormRef)
@@ -1557,7 +1567,8 @@ function ChatInput({
               </Tooltip>
 
               <ReasoningEffortPicker
-                value={reasoningEffort}
+                value={pickerEffort}
+                options={modelEfforts}
                 disabled={isGenerating || isBackground || compressing}
                 onChange={setReasoningEffort}
               />

@@ -13,6 +13,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
+import type { ReasoningEffort } from '@/api/types'
 
 /* ============================================
    Types
@@ -36,6 +37,7 @@ export interface ModelFormData {
   conversationHeaderKey: string
   contextLen: number
   extraFields: string
+  reasoningEfforts: ReasoningEffort[]
   isDefault: number
   isFlash: number
   remark: string
@@ -52,6 +54,7 @@ export interface ModelEditFormData {
   conversationHeaderKey: string
   contextLen: number
   extraFields: string
+  reasoningEfforts: ReasoningEffort[]
   isDefault: number
   isFlash: number
   status: number

@@ -1,16 +1,66 @@
 import { useState, useEffect } from 'react'
 import { useT, t as translate } from '@/i18n'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Check } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { adminModelsApi } from '@/api'
-import type { AdminModelItem, ProviderItem } from '@/api'
+import type { AdminModelItem, ProviderItem, ReasoningEffort } from '@/api'
 import { StatusToggle } from './shared'
 import { AppDrawer } from '@/components/patterns/AppDrawer'
 import type { ModelFormData, ModelEditFormData, TestState } from './shared'
 import { IconPicker, SearchableCombobox, ApiKeyField, TestIndicator } from './fields'
+
+const ALL_REASONING_EFFORTS: ReasoningEffort[] = ['low', 'medium', 'high', 'xhigh', 'max']
+
+function allReasoningEfforts(): ReasoningEffort[] {
+  return [...ALL_REASONING_EFFORTS]
+}
+
+/** 推理档位多选：默认全选，至少保留一档（canSave 校验） */
+function ReasoningEffortsField({
+  value,
+  onChange,
+}: {
+  value: ReasoningEffort[]
+  onChange: (v: ReasoningEffort[]) => void
+}) {
+  const t = useT()
+  const toggle = (effort: ReasoningEffort) => {
+    const next = new Set(value)
+    if (next.has(effort)) next.delete(effort)
+    else next.add(effort)
+    onChange(ALL_REASONING_EFFORTS.filter((e) => next.has(e)))
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label className="text-[13px] font-medium text-text-2">{t('adminModels.reasoningEfforts')}</Label>
+      <div className="flex flex-wrap gap-1.5">
+        {ALL_REASONING_EFFORTS.map((effort) => {
+          const selected = value.includes(effort)
+          return (
+            <button
+              key={effort}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => toggle(effort)}
+              className={
+                selected
+                  ? 'inline-flex items-center gap-1 rounded-full border border-accent-border bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:border-accent hover:text-accent-hover'
+                  : 'inline-flex items-center gap-1 rounded-full border border-border-strong bg-transparent px-2.5 py-1 text-xs text-text-3 transition-colors hover:border-text-2 hover:text-text-2'
+              }
+            >
+              {selected && <Check className="size-3" />}
+              {effort}
+            </button>
+          )
+        })}
+      </div>
+      <p className="text-xs text-text-muted">{t('adminModels.reasoningEffortsHint')}</p>
+    </div>
+  )
+}
 
 /* ============================================
    Add Model Drawer
@@ -42,6 +92,7 @@ export function AddModelDrawer({
     conversationHeaderKey: '',
     contextLen: 1000,
     extraFields: '',
+    reasoningEfforts: allReasoningEfforts(),
     isDefault: 0,
     isFlash: 0,
     remark: '',
@@ -65,6 +116,7 @@ export function AddModelDrawer({
         conversationHeaderKey: '',
         contextLen: 1000,
         extraFields: '',
+        reasoningEfforts: allReasoningEfforts(),
         isDefault: 0,
         isFlash: 0,
             remark: '',
@@ -89,6 +141,9 @@ export function AddModelDrawer({
         conversationHeaderKey: '',
         contextLen: duplicateModel.contextLen,
         extraFields: '',
+        reasoningEfforts: duplicateModel.reasoningEfforts?.length
+          ? [...duplicateModel.reasoningEfforts]
+          : allReasoningEfforts(),
         isDefault: 0,
         isFlash: duplicateModel.isFlash,
         remark: duplicateModel.remark,
@@ -127,6 +182,7 @@ export function AddModelDrawer({
         conversationHeaderKey: '',
         contextLen: 1000,
         extraFields: '',
+        reasoningEfforts: allReasoningEfforts(),
         isDefault: 0,
         isFlash: 0,
             remark: '',
@@ -151,6 +207,7 @@ export function AddModelDrawer({
     form.providerDisplayName.trim().length > 0 &&
     form.providerId.length > 0 &&
     form.modelName.trim().length > 0 &&
+    form.reasoningEfforts.length > 0 &&
     (!showBaseUrl || form.baseUrl.trim().length > 0) &&
     (!showApiKey || form.apiKey.trim().length > 0) &&
     !submitting &&
@@ -370,6 +427,11 @@ export function AddModelDrawer({
           </div>
         </div>
 
+        <ReasoningEffortsField
+          value={form.reasoningEfforts}
+          onChange={(v) => setForm((f) => ({ ...f, reasoningEfforts: v }))}
+        />
+
         {/* extra fields - only for openai_compatible / claude_compatible */}
         {(form.providerId === 'openai_compatible' || form.providerId === 'claude_compatible') && (
           <div className="flex flex-col gap-1.5">
@@ -430,6 +492,7 @@ export function EditModelDrawer({
     conversationHeaderKey: '',
     contextLen: 1000,
     extraFields: '',
+    reasoningEfforts: allReasoningEfforts(),
     isDefault: 0,
     isFlash: 0,
     status: 1,
@@ -454,6 +517,9 @@ export function EditModelDrawer({
         conversationHeaderKey: model.conversationHeaderKey || '',
         contextLen: model.contextLen,
         extraFields: '',
+        reasoningEfforts: model.reasoningEfforts?.length
+          ? [...model.reasoningEfforts]
+          : allReasoningEfforts(),
         isDefault: model.isDefault,
         isFlash: model.isFlash,
         status: model.status,
@@ -489,6 +555,7 @@ export function EditModelDrawer({
   const canSave =
     form.providerDisplayName.trim().length > 0 &&
     form.modelName.trim().length > 0 &&
+    form.reasoningEfforts.length > 0 &&
     !submitting &&
     !detailLoading
 
@@ -697,6 +764,11 @@ export function EditModelDrawer({
             <p className="text-xs text-text-muted">{t('adminModels.flashHint')}</p>
           </div>
         </div>
+
+        <ReasoningEffortsField
+          value={form.reasoningEfforts}
+          onChange={(v) => setForm((f) => ({ ...f, reasoningEfforts: v }))}
+        />
 
         {/* extra fields - only for openai_compatible / claude_compatible */}
         {(model.providerId === 'openai_compatible' || model.providerId === 'claude_compatible') && (

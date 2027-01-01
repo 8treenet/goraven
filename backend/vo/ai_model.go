@@ -24,6 +24,7 @@ type AdminModelItem struct {
 	ConversationHeaderKey string    `json:"conversationHeaderKey"` // 会话归并 header 名，非必填，空则不注入
 	ContextLen            int       `json:"contextLen"`            // 上下文长度，单位KB
 	ExtraFields           string    `json:"extraFields"`           // 额外配置JSON
+	ReasoningEfforts      []string  `json:"reasoningEfforts"`      // 可选推理档位（low/medium/high/xhigh/max 子集，空存档=全五档）
 	IsDefault             uint8     `json:"isDefault"`             // 是否默认模型: 0否 1是
 	IsFlash               int       `json:"isFlash"`               // 是否 Flash 模型: 0否 1是
 	Status                uint8     `json:"status"`                // 状态: 0禁用 1启用
@@ -35,38 +36,40 @@ type AdminModelItem struct {
 
 // AdminCreateModelReq 管理员创建模型请求
 type AdminCreateModelReq struct {
-	ProviderDisplayName   string `json:"providerDisplayName" validate:"required"` // 供应商显示名称，前端自定义
-	DisplayName           string `json:"displayName"`                             // 模型显示名称，如 "DeepSeek V3"
-	ProviderID            string `json:"providerId" validate:"required"`          // 供应商标识，对应provider包常量
-	ModelName             string `json:"modelName" validate:"required"`           // 模型名称
-	Icon                  string `json:"icon"`                                    // 图标URL或Base64，非必填
-	APIKey                string `json:"apiKey"`                                  // API密钥；ollama可空；openai_compatible/claude_compatible不可空；其他必填
-	BaseURL               string `json:"baseUrl"`                                 // 基础URL，ollama/openai_compatible/claude_compatible必填
-	ExtraFields           string `json:"extraFields"`                             // 额外配置JSON，如 {"thinking":{"type":"enabled"}}
-	ProxyURL              string `json:"proxyUrl"`                                // 代理地址，非必填，填写后创建时测试连通性
-	ConversationHeaderKey string `json:"conversationHeaderKey"`                   // 会话归并 header 名，非必填，空则不注入
-	ContextLen            int    `json:"contextLen"`                              // 上下文长度KB，默认1000
-	IsDefault             uint8  `json:"isDefault"`                               // 是否默认模型: 0否 1是，设置1时自动取消其他默认
-	IsFlash               int    `json:"isFlash"`                                 // 是否 Flash 模型: 0否 1是，设置1时自动取消其他 Flash
-	Remark                string `json:"remark"`                                  // 备注
+	ProviderDisplayName   string   `json:"providerDisplayName" validate:"required"` // 供应商显示名称，前端自定义
+	DisplayName           string   `json:"displayName"`                             // 模型显示名称，如 "DeepSeek V3"
+	ProviderID            string   `json:"providerId" validate:"required"`          // 供应商标识，对应provider包常量
+	ModelName             string   `json:"modelName" validate:"required"`           // 模型名称
+	Icon                  string   `json:"icon"`                                    // 图标URL或Base64，非必填
+	APIKey                string   `json:"apiKey"`                                  // API密钥；ollama可空；openai_compatible/claude_compatible不可空；其他必填
+	BaseURL               string   `json:"baseUrl"`                                 // 基础URL，ollama/openai_compatible/claude_compatible必填
+	ExtraFields           string   `json:"extraFields"`                             // 额外配置JSON，如 {"thinking":{"type":"enabled"}}
+	ProxyURL              string   `json:"proxyUrl"`                                // 代理地址，非必填，填写后创建时测试连通性
+	ConversationHeaderKey string   `json:"conversationHeaderKey"`                   // 会话归并 header 名，非必填，空则不注入
+	ContextLen            int      `json:"contextLen"`                              // 上下文长度KB，默认1000
+	ReasoningEfforts      []string `json:"reasoningEfforts"`                        // 可选推理档位子集，缺省（nil）=全五档，显式空数组报错
+	IsDefault             uint8    `json:"isDefault"`                               // 是否默认模型: 0否 1是，设置1时自动取消其他默认
+	IsFlash               int      `json:"isFlash"`                                 // 是否 Flash 模型: 0否 1是，设置1时自动取消其他 Flash
+	Remark                string   `json:"remark"`                                  // 备注
 }
 
 // AdminUpdateModelReq 管理员编辑模型请求（仅传需要修改的字段，providerId不可改）
 type AdminUpdateModelReq struct {
-	ProviderDisplayName   string  `json:"providerDisplayName"`   // 供应商显示名称
-	DisplayName           string  `json:"displayName"`           // 模型显示名称，如 "DeepSeek V3"
-	ModelName             string  `json:"modelName"`             // 模型名称
-	Icon                  string  `json:"icon"`                  // 图标URL或Base64
-	APIKey                string  `json:"apiKey"`                // API密钥，变化时触发连通性测试
-	BaseURL               string  `json:"baseUrl"`               // 基础URL，变化时触发连通性测试
-	ExtraFields           string  `json:"extraFields"`           // 额外配置JSON
-	ProxyURL              string  `json:"proxyUrl"`              // 代理地址，变化时触发连通性测试
-	ConversationHeaderKey *string `json:"conversationHeaderKey"` // 会话归并 header 名，nil不修改，空串清除
-	ContextLen            int     `json:"contextLen"`            // 上下文长度KB
-	IsDefault             *uint8  `json:"isDefault"`             // 是否默认模型，nil不修改
-	IsFlash               *int    `json:"isFlash"`               // 是否 Flash 模型，nil不修改
-	Status                *uint8  `json:"status"`                // 状态: 0禁用 1启用，nil不修改
-	Remark                string  `json:"remark"`                // 备注
+	ProviderDisplayName   string    `json:"providerDisplayName"`   // 供应商显示名称
+	DisplayName           string    `json:"displayName"`           // 模型显示名称，如 "DeepSeek V3"
+	ModelName             string    `json:"modelName"`             // 模型名称
+	Icon                  string    `json:"icon"`                  // 图标URL或Base64
+	APIKey                string    `json:"apiKey"`                // API密钥，变化时触发连通性测试
+	BaseURL               string    `json:"baseUrl"`               // 基础URL，变化时触发连通性测试
+	ExtraFields           string    `json:"extraFields"`           // 额外配置JSON
+	ProxyURL              string    `json:"proxyUrl"`              // 代理地址，变化时触发连通性测试
+	ConversationHeaderKey *string   `json:"conversationHeaderKey"` // 会话归并 header 名，nil不修改，空串清除
+	ContextLen            int       `json:"contextLen"`            // 上下文长度KB
+	ReasoningEfforts      *[]string `json:"reasoningEfforts"`      // 可选推理档位子集，nil不修改，显式空数组报错
+	IsDefault             *uint8    `json:"isDefault"`             // 是否默认模型，nil不修改
+	IsFlash               *int      `json:"isFlash"`               // 是否 Flash 模型，nil不修改
+	Status                *uint8    `json:"status"`                // 状态: 0禁用 1启用，nil不修改
+	Remark                string    `json:"remark"`                // 备注
 }
 
 // AdminModelDetailRsp 管理员模型详情响应（含原始apiKey，用于编辑回填和Key复制）
@@ -83,6 +86,7 @@ type AdminModelDetailRsp struct {
 	ProxyURL              string    `json:"proxyUrl"`              // 代理地址
 	ConversationHeaderKey string    `json:"conversationHeaderKey"` // 会话归并 header 名，非必填，空则不注入
 	ContextLen            int       `json:"contextLen"`            // 上下文长度KB
+	ReasoningEfforts      []string  `json:"reasoningEfforts"`      // 可选推理档位（low/medium/high/xhigh/max 子集，空存档=全五档）
 	IsDefault             uint8     `json:"isDefault"`             // 是否默认模型: 0否 1是
 	IsFlash               int       `json:"isFlash"`               // 是否 Flash 模型: 0否 1是
 	Status                uint8     `json:"status"`                // 状态: 0禁用 1启用
@@ -112,14 +116,15 @@ type RecommendModelItem struct {
 
 // UserModelItem 用户可选模型列表条目
 type UserModelItem struct {
-	AIModelId           int    `json:"aiModelId"`           // 模型ID
-	ProviderDisplayName string `json:"providerDisplayName"` // 供应商显示名称，如 "DeepSeek"
-	DisplayName         string `json:"displayName"`         // 模型显示名称，如 "DeepSeek V3"
-	ModelName           string `json:"modelName"`           // 模型名称，如 "deepseek-chat"
-	Icon                string `json:"icon"`                // 图标URL或Base64
-	ContextLen          int    `json:"contextLen"`          // 上下文长度，单位KB
-	IsDefault           uint8  `json:"isDefault"`           // 是否默认模型: 0否 1是
-	IsFlash             int    `json:"isFlash"`             // 是否 Flash 模型: 0否 1是
+	AIModelId           int      `json:"aiModelId"`           // 模型ID
+	ProviderDisplayName string   `json:"providerDisplayName"` // 供应商显示名称，如 "DeepSeek"
+	DisplayName         string   `json:"displayName"`         // 模型显示名称，如 "DeepSeek V3"
+	ModelName           string   `json:"modelName"`           // 模型名称，如 "deepseek-chat"
+	Icon                string   `json:"icon"`                // 图标URL或Base64
+	ContextLen          int      `json:"contextLen"`          // 上下文长度，单位KB
+	ReasoningEfforts    []string `json:"reasoningEfforts"`    // 该模型可选推理档位（空存档=全五档），前端 picker 据此过滤
+	IsDefault           uint8    `json:"isDefault"`           // 是否默认模型: 0否 1是
+	IsFlash             int      `json:"isFlash"`             // 是否 Flash 模型: 0否 1是
 }
 
 // AIModelMembersRsp 模型成员列表响应

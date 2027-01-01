@@ -775,6 +775,8 @@ const zh = {
   'adminModels.setAsFlash': '设为 Flash 模型',
   'adminModels.flashHint': '聊天历史过长时的自动整理总结、以及子代理任务处理都会使用该模型。建议选择经济的模型以节省开销，未设置时使用默认模型。',
   'adminModels.remark': '备注',
+  'adminModels.reasoningEfforts': '推理档位',
+  'adminModels.reasoningEffortsHint': '该模型支持的推理强度档位；前端选择器仅展示勾选的档位，未勾选的档位不会下发。',
   'adminModels.getRecommended': '获取模型列表',
   'adminModels.fetching': '获取中...',
   'adminModels.fetchFailed': '获取失败，请手动输入',

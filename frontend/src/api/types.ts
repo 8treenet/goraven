@@ -53,6 +53,8 @@ export interface ModelInfo {
   modelName: string
   icon: string
   contextLen: number
+  /** 该模型可选推理档位（空存档=全五档），picker 据此过滤 */
+  reasoningEfforts?: ReasoningEffort[]
   isDefault: number
   isFlash: number
 }
@@ -431,6 +433,7 @@ export interface AdminModelItem {
   conversationHeaderKey: string
   contextLen: number
   extraFields: string
+  reasoningEfforts?: ReasoningEffort[]
   isDefault: number
   isFlash: number
   status: number
@@ -453,6 +456,7 @@ export interface AdminModelDetail {
   conversationHeaderKey: string
   contextLen: number
   extraFields: string
+  reasoningEfforts?: ReasoningEffort[]
   isDefault: number
   isFlash: number
   status: number

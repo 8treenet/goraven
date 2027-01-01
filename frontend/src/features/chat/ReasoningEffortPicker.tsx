@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/i18n'
 import type { ReasoningEffort } from '@/api/types'
+import { normalizeReasoningEffortOptions } from '@/stores/reasoning-effort'
 
 interface EffortOption {
   value: ReasoningEffort
@@ -47,6 +48,8 @@ function EffortMeter({ effort, selected, fixedWidth }: { effort: ReasoningEffort
 interface ReasoningEffortPickerProps {
   value: ReasoningEffort
   disabled?: boolean
+  /** 当前模型允许的档位范围（模型字段 reasoningEfforts）；缺省为全五档 */
+  options?: readonly ReasoningEffort[]
   /** 面板展开方向：'top' 在触发按钮上方展开（对话输入框，默认）；'bottom' 向下展开（自动化运行配置） */
   placement?: 'top' | 'bottom'
   onChange: (v: ReasoningEffort) => void
@@ -56,8 +59,9 @@ interface ReasoningEffortPickerProps {
  * 思考强度选择器：档位名直接使用 OpenAI reasoning_effort 原始英文值，
  * 灰色说明随界面语言（zh/en）。
  */
-export function ReasoningEffortPicker({ value, disabled, placement = 'top', onChange }: ReasoningEffortPickerProps) {
+export function ReasoningEffortPicker({ value, disabled, options, placement = 'top', onChange }: ReasoningEffortPickerProps) {
   const t = useT()
+  const visibleOptions = OPTIONS.filter((o) => normalizeReasoningEffortOptions(options).includes(o.value))
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -109,7 +113,7 @@ export function ReasoningEffortPicker({ value, disabled, placement = 'top', onCh
           <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-text-muted">
             {t('chat.reasoningEffortLabel')}
           </div>
-          {OPTIONS.map((o) => {
+          {visibleOptions.map((o) => {
             const selected = value === o.value
             return (
               <button

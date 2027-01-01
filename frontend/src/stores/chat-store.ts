@@ -7,7 +7,7 @@ import type { ChatRequest, ChatResponse, ReasoningEffort, SessionDetail, Message
 import { uuid } from '@/lib/utils'
 import { createStreamBatcher, type StreamBatcher } from '@/lib/stream-batch'
 import { useSidebarStore } from './sidebar-store'
-import { resolveStoredReasoningEffort } from './reasoning-effort'
+import { resolveStoredReasoningEffort, resolveReasoningEffortForOptions } from './reasoning-effort'
 
 export type RoleType = 'user' | 'assistant'
 
@@ -23,6 +23,14 @@ export interface Model {  id: number
   icon: string
   isDefault: boolean
   isFlash: boolean
+  /** 该模型可选推理档位（空存档=全五档） */
+  reasoningEfforts?: ReasoningEffort[]
+}
+
+// 当前档位不在目标模型允许范围内时回退到范围内的档位（优先 high）
+function effortForModelId(models: Model[], modelId: number, current: ReasoningEffort): ReasoningEffort {
+  const model = models.find((m) => m.id === modelId)
+  return resolveReasoningEffortForOptions(current, model?.reasoningEfforts)
 }
 
 export interface McpEndpoint {
@@ -502,6 +510,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const modelId = detail.aiModelId > 0 ? detail.aiModelId : 0
       set({
         formModelId: modelId,
+        formReasoningEffort: effortForModelId(get().models, modelId, get().formReasoningEffort),
         formMcpIds: detail.mcpIds ?? [],
         formSkillIds: detail.skillIds ?? [],
       })
@@ -510,7 +519,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  setFormModelId: (id) => set({ formModelId: id }),
+  setFormModelId: (id) =>
+    set((s) => ({
+      formModelId: id,
+      formReasoningEffort: effortForModelId(s.models, id, s.formReasoningEffort),
+    })),
 
   toggleFormMcp: (id) =>
     set((s) => {
@@ -570,6 +583,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         icon: m.icon,
         isDefault: Boolean(m.isDefault),
         isFlash: Boolean(m.isFlash),
+        reasoningEfforts: m.reasoningEfforts,
       }))
       // 存在默认模型时优先提供“Auto”选项（formModelId=0，对话时后端从默认池随机选取）
       const defaultModels = models.filter((m) => m.isDefault)
@@ -586,7 +600,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
           nextModelId = fallbackId
         }
       }
-      set({ models, formModelId: nextModelId })
+      set({
+        models,
+        formModelId: nextModelId,
+        formReasoningEffort: effortForModelId(models, nextModelId, get().formReasoningEffort),
+      })
     } catch {
       // keep empty models on error
     }
@@ -874,7 +892,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
         promptCachedTokens: detail.promptCachedTokens,
       }
 
-      const reasoningEffort = resolveStoredReasoningEffort(detail.reasoningEffort)
+      const reasoningEffort = resolveReasoningEffortForOptions(
+        resolveStoredReasoningEffort(detail.reasoningEffort),
+        get().models.find((m) => m.id === detail.aiModelId)?.reasoningEfforts,
+      )
 
       console.warn(`[loadSession/${id}] Zustand set() — ${messages.length} messages ready`)
       set((s) => {

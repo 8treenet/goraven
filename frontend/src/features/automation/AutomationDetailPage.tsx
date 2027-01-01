@@ -27,6 +27,7 @@ import { TONE_SOFT, TONE_TEXT } from '@/lib/tone'
 import { AutomationStatus } from '@/api/types'
 import type { AutomationTaskDetail, AutomationExecutionItem, AutomationAnswerRsp, ModelInfo, ReasoningEffort } from '@/api/types'
 import { ReasoningEffortPicker } from '@/features/chat/ReasoningEffortPicker'
+import { resolveReasoningEffortForOptions } from '@/stores/reasoning-effort'
 import {
   getAutomationTask,
   getTaskExecutions,
@@ -564,9 +565,17 @@ function ReasoningEffortRow({
 }) {
   const t = useT()
   const [saving, setSaving] = useState(false)
-  const effort: ReasoningEffort = VALID_REASONING_EFFORTS.includes(detail.reasoningEffort)
+  // 按任务模型的允许档位过滤范围；模型列表加载失败时按全五档展示
+  const [models, setModels] = useState<ModelInfo[]>([])
+  useEffect(() => {
+    if (models.length > 0) return
+    providersApi.getAvailableModels().then(setModels).catch(() => {})
+  }, [models.length])
+  const modelEfforts = models.find((m) => m.aiModelId === detail.aiModelId)?.reasoningEfforts
+  const storedEffort: ReasoningEffort = VALID_REASONING_EFFORTS.includes(detail.reasoningEffort)
     ? detail.reasoningEffort
     : 'high'
+  const effort = resolveReasoningEffortForOptions(storedEffort, modelEfforts)
   const done = detail.status === AutomationStatus.Done
 
   const handleChange = async (v: ReasoningEffort) => {
@@ -588,6 +597,7 @@ function ReasoningEffortRow({
       <span className="shrink-0 text-meta text-text-3">{t('automation.reasoningEffort')}</span>
       <ReasoningEffortPicker
         value={effort}
+        options={modelEfforts}
         disabled={done || saving}
         placement="bottom"
         onChange={handleChange}

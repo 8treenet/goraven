@@ -23,6 +23,7 @@ type AIModel struct {
 	APIKey                string    `gorm:"column:api_key;type:text"`                             // API密钥，ollama可为空
 	BaseURL               string    `gorm:"column:base_url;type:varchar(256)"`                    // 基础URL，ollama/openai_compatible/claude_compatible必填
 	ExtraFields           string    `gorm:"column:extra_fields;type:text"`                        // 额外配置，JSON格式，如 {"thinking":{"type":"enabled"}}
+	ReasoningEfforts      string    `gorm:"column:reasoning_efforts;type:varchar(64);default:''"` // 可选推理档位（CSV子集，如 "low,high,xhigh"），空表示未配置=全五档（历史兼容）
 	ProxyURL              string    `gorm:"column:proxy_url;type:varchar(256)"`                   // 代理地址，非必填，如 http://127.0.0.1:7890
 	ConversationHeaderKey string    `gorm:"column:conversation_header_key;type:varchar(128)"`     // 会话归并 header 名，非必填，如 X-Opencode-Session，空则不注入
 	ContextLen            int       `gorm:"column:context_len;default:1000"`                      // 上下文长度，单位KB，默认1000，内部使用时需*1024

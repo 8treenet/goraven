@@ -56,6 +56,7 @@ func (repo *ProviderRepository) PaginateModels(req *vo.AdminModelListReq) ([]vo.
 			ConversationHeaderKey: m.ConversationHeaderKey,
 			ContextLen:            m.ContextLen,
 			ExtraFields:           m.ExtraFields,
+			ReasoningEfforts:      modelEffortStrings(&m),
 			IsDefault:             m.IsDefault,
 			IsFlash:               m.IsFlash,
 			Status:                m.Status,
@@ -186,7 +187,8 @@ func (repo *ProviderRepository) GetDefaultChatModel() (iface.BaseChatModel, erro
 	if err != nil {
 		return nil, err
 	}
-	return repo.createChatModelFromPO(model, provider.ReasoningEffortMedium)
+	// 内部辅助调用（标题/摘要等）不指定推理档位，由上游默认决定，避免发出该模型不支持的枚举
+	return repo.createChatModelFromPO(model, "")
 }
 
 // GetFlashChatModel 获取 Flash 模型
@@ -195,13 +197,13 @@ func (repo *ProviderRepository) GetFlashChatModel(fallbackModelId int) (iface.Ba
 	// 1. 优先使用 Flash 模型
 	var model po.AIModel
 	if err := repo.db().Where("is_flash = 1 AND status = 1 AND deleted = 0").First(&model).Error; err == nil {
-		return repo.createChatModelFromPO(&model, provider.ReasoningEffortMedium)
+		return repo.createChatModelFromPO(&model, "")
 	}
 
 	// 2. 其次使用 fallbackModelId
 	if fallbackModelId > 0 {
 		if m, err := repo.GetModelByID(fallbackModelId); err == nil {
-			return repo.createChatModelFromPO(m, provider.ReasoningEffortMedium)
+			return repo.createChatModelFromPO(m, "")
 		}
 	}
 
@@ -233,6 +235,19 @@ func (repo *ProviderRepository) createChatModelFromPO(model *po.AIModel, effort 
 	return result, nil
 }
 
+// modelSupportedEfforts 解析模型允许的推理档位：空存档=全五档（历史兼容），非法存档同样回退全五档。
+func modelSupportedEfforts(m *po.AIModel) []provider.ReasoningEffort {
+	list, err := provider.ParseReasoningEffortList(m.ReasoningEfforts)
+	if err != nil {
+		return provider.AllReasoningEfforts()
+	}
+	return list
+}
+
+func modelEffortStrings(m *po.AIModel) []string {
+	return provider.ReasoningEffortStrings(modelSupportedEfforts(m))
+}
+
 // CreateChatModelFromID 根据模型ID创建聊天模型，支持控制推理模式
 // 返回 chatModel（LLM 客户端）、aiModel（模型元数据，含 DisplayName/Icon/ContextLen）、
 // aiModelId（实际使用的模型ID）和 error
@@ -254,6 +269,8 @@ func (repo *ProviderRepository) CreateChatModelFromID(aiModelId int, effort prov
 		return nil, nil, 0, errs.ErrModelAndDefaultNotFound
 	}
 
+	// 请求档位不在该模型允许范围内时不下发（由上游默认），避免历史存档档位触发 400
+	effort = provider.ResolveModelReasoningEffort(effort, modelSupportedEfforts(am))
 	resultModel, err := repo.createChatModelFromPO(am, effort)
 	return resultModel, am, am.AIModelId, err
 }

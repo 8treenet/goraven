@@ -775,6 +775,8 @@ const en = {
   'adminModels.setAsFlash': 'Set as flash model',
   'adminModels.flashHint': 'This model is used to automatically summarize long chat histories and to handle subagent tasks. Choose an economical model to save costs; falls back to the default model if not set.',
   'adminModels.remark': 'Remark',
+  'adminModels.reasoningEfforts': 'Reasoning tiers',
+  'adminModels.reasoningEffortsHint': 'Reasoning effort tiers supported by this model; the picker only shows checked tiers and unchecked tiers are never sent.',
   'adminModels.getRecommended': 'Get Model List',
   'adminModels.fetching': 'Fetching...',
   'adminModels.fetchFailed': 'Fetch failed, please enter manually',

@@ -241,7 +241,7 @@ func (service *ChatService) StartChat(
 			}
 		}()
 
-		// 设置 Flash 模型（优先 isFlash=1 > 会话模型 > 默认模型，内部默认走 medium 档）
+		// 设置 Flash 模型（优先 isFlash=1 > 会话模型 > 默认模型，内部调用不指定推理档位）
 		flashModel, cerr := service.ModelRepo.GetFlashChatModel(session.AIModelId)
 		if cerr != nil {
 			freedom.Logger().Warnf("GetFlashChatModel for flash: %v", cerr)

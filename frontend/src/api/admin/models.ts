@@ -20,6 +20,7 @@ export function createModel(data: {
   conversationHeaderKey?: string
   contextLen?: number
   extraFields?: string
+  reasoningEfforts?: string[]
   isDefault?: number
   isFlash?: number
   remark?: string
@@ -41,6 +42,7 @@ export function updateModel(
     conversationHeaderKey?: string
     contextLen?: number
     extraFields?: string
+    reasoningEfforts?: string[]
     isDefault?: number
     isFlash?: number
       status?: number
