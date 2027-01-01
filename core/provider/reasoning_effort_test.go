@@ -1,6 +1,9 @@
 package provider
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestNormalizeReasoningEffort(t *testing.T) {
 	tests := []struct {
@@ -64,5 +67,70 @@ func TestThinkingConfigForEffort(t *testing.T) {
 		if cfg.OfEnabled.BudgetTokens != wantBudget {
 			t.Errorf("%s: BudgetTokens = %d, want %d", effort, cfg.OfEnabled.BudgetTokens, wantBudget)
 		}
+	}
+}
+
+var allFiveEfforts = []ReasoningEffort{
+	ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh, ReasoningEffortXHigh, ReasoningEffortMax,
+}
+
+func TestParseReasoningEffortList(t *testing.T) {
+	// 空存档 = 历史模型兼容：全五档
+	got, err := ParseReasoningEffortList("")
+	if err != nil || !reflect.DeepEqual(got, allFiveEfforts) {
+		t.Errorf("ParseReasoningEffortList(\"\") = %v, %v; want %v", got, err, allFiveEfforts)
+	}
+	// 子集按存档顺序返回（容忍空格）
+	got, err = ParseReasoningEffortList("low, high, xhigh")
+	want := []ReasoningEffort{ReasoningEffortLow, ReasoningEffortHigh, ReasoningEffortXHigh}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("ParseReasoningEffortList subset = %v, %v; want %v", got, err, want)
+	}
+	// 非法档位报错
+	if _, err := ParseReasoningEffortList("low,bogus"); err == nil {
+		t.Error("ParseReasoningEffortList with bogus: expected error")
+	}
+}
+
+func TestValidateReasoningEfforts(t *testing.T) {
+	// 必须至少一档
+	if _, err := ValidateReasoningEfforts(nil); err == nil {
+		t.Error("ValidateReasoningEfforts(nil): expected error")
+	}
+	// 非法档位报错
+	if _, err := ValidateReasoningEfforts([]ReasoningEffort{"bogus"}); err == nil {
+		t.Error("ValidateReasoningEfforts(bogus): expected error")
+	}
+	// 去重并按档位梯度排序
+	got, err := ValidateReasoningEfforts([]ReasoningEffort{ReasoningEffortMax, ReasoningEffortLow, ReasoningEffortMax})
+	want := []ReasoningEffort{ReasoningEffortLow, ReasoningEffortMax}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("ValidateReasoningEfforts dedupe/order = %v, %v; want %v", got, err, want)
+	}
+}
+
+func TestFormatReasoningEfforts(t *testing.T) {
+	got := FormatReasoningEfforts([]ReasoningEffort{ReasoningEffortXHigh, ReasoningEffortLow})
+	if got != "low,xhigh" {
+		t.Errorf("FormatReasoningEfforts = %q, want low,xhigh", got)
+	}
+	if got := ReasoningEffortStrings([]ReasoningEffort{ReasoningEffortHigh}); !reflect.DeepEqual(got, []string{"high"}) {
+		t.Errorf("ReasoningEffortStrings = %v, want [high]", got)
+	}
+}
+
+func TestResolveModelReasoningEffort(t *testing.T) {
+	supported := []ReasoningEffort{ReasoningEffortLow, ReasoningEffortHigh, ReasoningEffortXHigh}
+	// 支持的档位透传
+	if got := ResolveModelReasoningEffort(ReasoningEffortHigh, supported); got != ReasoningEffortHigh {
+		t.Errorf("supported high = %q, want high", got)
+	}
+	// 不支持的档位回退为空（不下发，上游默认）
+	if got := ResolveModelReasoningEffort(ReasoningEffortMedium, supported); got != "" {
+		t.Errorf("unsupported medium = %q, want empty", got)
+	}
+	// 空请求保持为空
+	if got := ResolveModelReasoningEffort("", supported); got != "" {
+		t.Errorf("empty requested = %q, want empty", got)
 	}
 }
