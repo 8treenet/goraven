@@ -1,4 +1,4 @@
-import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { fetchEventSource } from 'fetch-sse-kit'
 import { useUserStore } from '@/stores/user-store'
 import type { SSEEvent } from './types'
 
